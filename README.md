@@ -1,4 +1,6 @@
-# 블록 마을 (Windows 앱)
+# 테스트마을 (블록 마을 Windows 앱)
+
+저장소: <https://github.com/yunsusu/block-village> · 만든 사람: 테스트빌더
 
 작업표시줄 위에 사는 블록 마을이에요. 휴지통에 버린 파일을 주민들이 하나씩 가져가 연구하고, 기술을 발견하고, 알아서 마을을 지어요. 실제 날씨를 따라 비와 눈이 내리고, 다른 사람이 키운 마을을 갤러리에서 구경하고 응원할 수 있어요.
 
@@ -13,11 +15,13 @@
 1. <https://supabase.com> 에 가입하고 **New project** 를 만들어요. 지역은 `Northeast Asia (Seoul)` 을 고르면 빨라요.
 2. 왼쪽 메뉴 **SQL Editor** 를 열고, 이 폴더의 `supabase/schema.sql` 내용을 통째로 붙여넣은 뒤 **Run** 을 눌러요.
 3. **Authentication → Sign In / Providers** 에서 **Allow anonymous sign-ins** 를 켜요. 설치한 앱마다 익명 아이디가 하나씩 생기고, 그 아이디로 자기 마을만 고칠 수 있어요.
-4. **Project Settings → API** 에서 두 가지를 복사해 둬요.
-   - `Project URL` (예: `https://abcd1234.supabase.co`)
-   - `anon` `public` 키 (긴 문자열)
+4. 주소와 공개 키를 복사해 둬요. 프로젝트 화면 위쪽의 **Connect** 버튼을 누르면 둘 다 보여요. 주소창 끝에 `?showConnect=true` 를 붙여도 열려요.
+   - `Project URL` (예: `https://abcd1234.supabase.co`). 주소창의 `dashboard/project/abcd1234` 에서 뒤의 글자로 직접 만들어도 돼요.
+   - 공개 키: `sb_publishable_...` (새 방식) 또는 `anon` `public` 키 `eyJ...` (예전 방식). 둘 다 **Settings → API Keys** 에 있어요. "Create new API keys" 버튼만 보이면 눌러서 만들면 돼요.
 
-anon 키는 앱 안에 들어가는 공개용 키라서 남이 봐도 괜찮아요. 데이터는 `schema.sql` 의 규칙이 지켜요. 누구나 읽을 수 있고, 자기 줄만 만들고 고치고 지울 수 있어요. 반대로 `service_role` 키는 절대 어디에도 넣지 마세요.
+공개 키는 앱 안에 들어가는 키라서 남이 봐도 괜찮아요. 데이터는 `schema.sql` 의 규칙이 지켜요. 누구나 읽을 수 있고, 자기 줄만 만들고 고치고 지울 수 있어요. 반대로 `service_role` 키와 `sb_secret_...` 키는 절대 어디에도 넣지 마세요.
+
+> 이 저장소의 `src/config.js` 에는 이미 테스트용 Supabase 주소와 공개 키가 들어 있어요. GitHub Secrets를 넣으면 빌드할 때 그 값으로 바뀌고, 넣지 않으면 이 파일 그대로 빌드돼요.
 
 ## 2. GitHub에 올리기
 
@@ -25,7 +29,7 @@ anon 키는 앱 안에 들어가는 공개용 키라서 남이 봐도 괜찮아�
 2. 이 폴더의 모든 파일을 올려요. 웹에서 **Add file → Upload files** 로 끌어다 놓아도 되고, git을 쓰셔도 돼요. `.github` 폴더도 꼭 함께 올려야 해요.
 3. 저장소의 **Settings → Secrets and variables → Actions → New repository secret** 에서 두 개를 추가해요.
    - `SUPABASE_URL` : 1단계에서 복사한 Project URL
-   - `SUPABASE_ANON_KEY` : 1단계에서 복사한 anon 키
+   - `SUPABASE_ANON_KEY` : 1단계에서 복사한 공개 키 (`sb_publishable_...` 또는 `eyJ...`)
 
    비밀값을 넣어 두면 빌드할 때 `src/config.js` 가 자동으로 채워져요. 넣지 않으면 갤러리 없이 빌드돼요.
 
@@ -46,12 +50,12 @@ git push origin v0.1.0
 
 ## 4. 설치하고 쓰기
 
-1. `BlockVillage_0.1.0_x64-setup.exe` 를 실행해요.
+1. `테스트마을_0.1.0_x64-setup.exe` 를 실행해요.
    - "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 눌러요. 코드 서명이 없는 앱이라서 뜨는 안내예요.
 2. 앱을 열면 휴지통 감시가 바로 켜져요. 그때 이미 휴지통에 있던 파일은 건너뛰고, 그 뒤로 버리는 파일부터 연구해요.
 3. **데스크탑 연결 → 작업표시줄 위로 올리기** 를 누르면 마을이 투명한 띠가 되어 작업표시줄 바로 위에 떠요.
    - 빈 곳은 클릭이 뒤로 통과해요. 주민, 건물, 오른쪽 아래 버튼만 눌려요.
-   - 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **블록 마을 끝내기** 를 눌러요.
+   - 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **테스트마을 끝내기** 를 눌러요.
 4. **날씨** 칸에 동네 이름을 적고, **설정 → 윈도우 시작 시 실행** 을 켜 두면 끝이에요.
 
 ## 5. 직접 빌드하기 (선택)
