@@ -38,7 +38,7 @@ jobs:
         run: |
           SB_URL="${SB_URL%/}"
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-            printf "window.BV_CONFIG = {\n  supabaseUrl: '%s',\n  supabaseAnonKey: '%s',\n  releasesUrl: 'https://github.com/%s/releases/latest',\n};\n" "$SB_URL" "$SB_KEY" "$REPO" > src/config.js
+            printf "window.BV_CONFIG = {\n  supabaseUrl: '%s',\n  supabaseAnonKey: '%s',\n  releasesUrl: 'https://github.com/%s/releases/latest',\n  downloadUrl: 'https://github.com/%s/releases/latest/download/TestVillage-setup.exe',\n};\n" "$SB_URL" "$SB_KEY" "$REPO" "$REPO" > src/config.js
             echo "config.js written from secrets"
           else
             echo "No Supabase secrets: keeping the committed src/config.js"
@@ -53,8 +53,20 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: '테스트마을 ${{ github.ref_name }}'
           releaseBody: '테스트마을_..._x64-setup.exe 를 받아 실행하세요. "Windows의 PC 보호" 창이 뜨면 "추가 정보" → "실행"을 누르면 돼요.'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
+
+      - name: Attach a fixed-name copy (permanent direct download link)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          f=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          cp "$f" TestVillage-setup.exe
+          gh release upload "$GITHUB_REF_NAME" TestVillage-setup.exe --clobber
+          echo "direct link: https://github.com/$GH_REPO/releases/latest/download/TestVillage-setup.exe"
 
       - name: Build only
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}

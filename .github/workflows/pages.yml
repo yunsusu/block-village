@@ -36,7 +36,7 @@ jobs:
         run: |
           SB_URL="${SB_URL%/}"
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-            printf "window.BV_CONFIG = {\n  supabaseUrl: '%s',\n  supabaseAnonKey: '%s',\n  releasesUrl: 'https://github.com/%s/releases/latest',\n};\n" "$SB_URL" "$SB_KEY" "$REPO" > src/config.js
+            printf "window.BV_CONFIG = {\n  supabaseUrl: '%s',\n  supabaseAnonKey: '%s',\n  releasesUrl: 'https://github.com/%s/releases/latest',\n  downloadUrl: 'https://github.com/%s/releases/latest/download/TestVillage-setup.exe',\n};\n" "$SB_URL" "$SB_KEY" "$REPO" "$REPO" > src/config.js
             echo "config.js written from secrets"
           else
             echo "No Supabase secrets: keeping the committed src/config.js"

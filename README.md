@@ -39,12 +39,20 @@
 **Actions** 탭 → **build-windows** → **Run workflow** 를 눌러요. 10~15분쯤 걸려요. 끝나면 그 실행 화면 아래 **Artifacts** 에서 `BlockVillage-setup` 을 내려받아요.
 
 **사람들에게 배포할 때**
-`v0.1.0` 같은 태그를 올리면 **Releases** 에 초안이 만들어지고 설치 파일이 붙어요. 초안을 확인한 뒤 **Publish release** 를 누르면 공개돼요.
+저장소 오른쪽 **Releases → Create a new release** 에서 태그 칸에 `v0.1.0` 처럼 새 태그를 적고(**Create new tag on publish**) **Publish release** 를 눌러요. git을 쓴다면 아래처럼 태그를 올려도 돼요. 10~15분 뒤 릴리스에 설치 파일이 자동으로 붙어요.
 
 ```
 git tag v0.1.0
 git push origin v0.1.0
 ```
+
+설치 파일은 두 개가 붙어요. 버전이 들어간 `테스트마을_0.1.0_x64-setup.exe` 와, 이름이 고정된 복사본 `TestVillage-setup.exe` 예요. 고정된 쪽 덕분에 아래 링크는 **누르면 바로 최신 exe가 받아지고**, 새 버전을 내도 바뀌지 않아요. 로그인도 필요 없어요. 사람들에게는 이 링크 하나만 주면 돼요.
+
+```
+https://github.com/yunsusu/block-village/releases/latest/download/TestVillage-setup.exe
+```
+
+(Actions 화면의 **Artifacts** 는 저장소 주인 확인용이에요. 로그인이 필요하고 zip으로 받아져서 남에게 주기에는 맞지 않아요.)
 
 새 버전을 낼 때는 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json` 세 곳의 `version` 을 올리고 새 태그를 붙여요.
 

@@ -1602,7 +1602,7 @@ function renderDl(){
   if(D?.fs){const u=(window.BV_CONFIG||{}).releasesUrl||'';el.innerHTML='<div class="note">블록 마을이 설치돼 있어요. <a class="golink" href="#village">내 마을</a>의 데스크탑 연결에서 휴지통 감시와 작업표시줄 모드를 켜면 돼요.'+(/^https:\/\//.test(u)?' 새 버전은 <a class="golink" href="'+esc(u)+'">릴리스 페이지</a>에서 받을 수 있어요.':'')+'</div>';return}
   if(installState==='available'){el.innerHTML='<button id="inst2">앱으로 설치</button>';return}
   if(installState==='installed'){el.innerHTML=D?.install?.open?'<button id="openApp2">설치한 앱 열기</button>':'<div class="note">이미 설치돼 있어요. 앱 목록에서 블록 마을을 여세요.</div>';return}
-  if(!window.__TAURI__){const u=(window.BV_CONFIG||{}).releasesUrl||'';el.innerHTML=/^https:\/\//.test(u)?'<a class="dlbtn" href="'+esc(u)+'">Windows용 설치 파일 받기</a><p class="sub" style="margin:8px 0 0">릴리스 페이지에서 <b>…_x64-setup.exe</b> 를 받아 실행하세요.</p>':'<div class="note">설치 파일을 준비하고 있어요.</div>';return}
+  if(!window.__TAURI__){const c=window.BV_CONFIG||{},u=c.releasesUrl||'',dl=c.downloadUrl||u,ok=x=>/^https:\/\//.test(x);el.innerHTML=ok(dl)?'<a class="dlbtn" href="'+esc(dl)+'">Windows용 설치 파일 받기 (.exe)</a><p class="sub" style="margin:8px 0 0">받은 파일을 실행하세요. "Windows의 PC 보호" 창이 뜨면 "추가 정보" → "실행"을 누르면 돼요.'+(ok(u)&&u!==dl?' 지난 버전과 바뀐 점은 <a class="golink" href="'+esc(u)+'">릴리스 페이지</a>에 있어요.':'')+'</p>':'<div class="note">설치 파일을 준비하고 있어요.</div>';return}
   el.innerHTML='<div class="note">설치 버튼은 Windows용 Claude 데스크탑 앱에서 이 페이지를 열면 나타나요. 아직 Claude 앱이 없다면 <a class="golink" href="https://claude.ai/download">여기서 받으세요</a>.</div>';
 }
 function drawDlArt(){
