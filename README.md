@@ -1,0 +1,102 @@
+# 블록 마을 (Windows 앱)
+
+작업표시줄 위에 사는 블록 마을이에요. 휴지통에 버린 파일을 주민들이 하나씩 가져가 연구하고, 기술을 발견하고, 알아서 마을을 지어요. 실제 날씨를 따라 비와 눈이 내리고, 다른 사람이 키운 마을을 갤러리에서 구경하고 응원할 수 있어요.
+
+이 폴더를 GitHub에 올리면 GitHub가 Windows 설치 파일(`.exe`)을 자동으로 만들어 줘요. 아래 순서대로 한 번만 설정하면 돼요.
+
+---
+
+## 1. Supabase 만들기 (갤러리용, 무료)
+
+갤러리 없이 혼자 쓰는 앱만 먼저 만들고 싶다면 이 단계는 건너뛰어도 돼요.
+
+1. <https://supabase.com> 에 가입하고 **New project** 를 만들어요. 지역은 `Northeast Asia (Seoul)` 을 고르면 빨라요.
+2. 왼쪽 메뉴 **SQL Editor** 를 열고, 이 폴더의 `supabase/schema.sql` 내용을 통째로 붙여넣은 뒤 **Run** 을 눌러요.
+3. **Authentication → Sign In / Providers** 에서 **Allow anonymous sign-ins** 를 켜요. 설치한 앱마다 익명 아이디가 하나씩 생기고, 그 아이디로 자기 마을만 고칠 수 있어요.
+4. **Project Settings → API** 에서 두 가지를 복사해 둬요.
+   - `Project URL` (예: `https://abcd1234.supabase.co`)
+   - `anon` `public` 키 (긴 문자열)
+
+anon 키는 앱 안에 들어가는 공개용 키라서 남이 봐도 괜찮아요. 데이터는 `schema.sql` 의 규칙이 지켜요. 누구나 읽을 수 있고, 자기 줄만 만들고 고치고 지울 수 있어요. 반대로 `service_role` 키는 절대 어디에도 넣지 마세요.
+
+## 2. GitHub에 올리기
+
+1. GitHub에서 새 저장소를 만들어요. 이름은 예를 들어 `block-village` 로 해요.
+2. 이 폴더의 모든 파일을 올려요. 웹에서 **Add file → Upload files** 로 끌어다 놓아도 되고, git을 쓰셔도 돼요. `.github` 폴더도 꼭 함께 올려야 해요.
+3. 저장소의 **Settings → Secrets and variables → Actions → New repository secret** 에서 두 개를 추가해요.
+   - `SUPABASE_URL` : 1단계에서 복사한 Project URL
+   - `SUPABASE_ANON_KEY` : 1단계에서 복사한 anon 키
+
+   비밀값을 넣어 두면 빌드할 때 `src/config.js` 가 자동으로 채워져요. 넣지 않으면 갤러리 없이 빌드돼요.
+
+## 3. 설치 파일 만들기
+
+**바로 받아 보고 싶을 때**
+**Actions** 탭 → **build-windows** → **Run workflow** 를 눌러요. 10~15분쯤 걸려요. 끝나면 그 실행 화면 아래 **Artifacts** 에서 `BlockVillage-setup` 을 내려받아요.
+
+**사람들에게 배포할 때**
+`v0.1.0` 같은 태그를 올리면 **Releases** 에 초안이 만들어지고 설치 파일이 붙어요. 초안을 확인한 뒤 **Publish release** 를 누르면 공개돼요.
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+새 버전을 낼 때는 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json` 세 곳의 `version` 을 올리고 새 태그를 붙여요.
+
+## 4. 설치하고 쓰기
+
+1. `BlockVillage_0.1.0_x64-setup.exe` 를 실행해요.
+   - "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 눌러요. 코드 서명이 없는 앱이라서 뜨는 안내예요.
+2. 앱을 열면 휴지통 감시가 바로 켜져요. 그때 이미 휴지통에 있던 파일은 건너뛰고, 그 뒤로 버리는 파일부터 연구해요.
+3. **데스크탑 연결 → 작업표시줄 위로 올리기** 를 누르면 마을이 투명한 띠가 되어 작업표시줄 바로 위에 떠요.
+   - 빈 곳은 클릭이 뒤로 통과해요. 주민, 건물, 오른쪽 아래 버튼만 눌려요.
+   - 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **블록 마을 끝내기** 를 눌러요.
+4. **날씨** 칸에 동네 이름을 적고, **설정 → 윈도우 시작 시 실행** 을 켜 두면 끝이에요.
+
+## 5. 직접 빌드하기 (선택)
+
+내 컴퓨터에서 바로 고쳐 보며 실행하고 싶을 때만 필요해요.
+
+1. [Node.js 22](https://nodejs.org) 와 [Rust](https://rustup.rs) 를 설치해요. Windows에서는 Rust 설치 중에 "Visual Studio C++ Build Tools" 설치도 함께 해요.
+2. 이 폴더에서 다음을 실행해요.
+
+```
+npm install
+npm run dev      # 개발용으로 실행
+npm run build    # 설치 파일 만들기 → src-tauri/target/release/bundle/nsis/
+```
+
+---
+
+## 폴더 구조
+
+| 위치 | 내용 |
+|---|---|
+| `src/index.html` | 마을 전체(게임, 그림, 화면). 웹 버전과 같은 코드예요 |
+| `src/platform.js` | 페이지가 쓰는 기능을 Windows 앱과 Supabase에 연결하는 부분 |
+| `src/config.js` | Supabase 주소와 키, 릴리스 주소 |
+| `src/fonts/` | 갈무리 픽셀 글꼴 (SIL OFL 1.1) |
+| `src/vendor/supabase.js` | Supabase 클라이언트 2.119.2 (MIT) |
+| `src-tauri/src/lib.rs` | 휴지통 기록 읽기, 작업 영역, 커서 위치 같은 Windows 기능 |
+| `src-tauri/tauri.conf.json` | 앱 이름, 창, 설치 파일 설정 |
+| `supabase/schema.sql` | 갤러리 데이터베이스와 보안 규칙 |
+| `.github/workflows/build-windows.yml` | 설치 파일을 만드는 자동 빌드 |
+
+## 개인정보와 안전
+
+- 파일 내용은 열지 않아요. 휴지통의 `$I` 기록(원래 이름, 크기, 지운 시각)과 `$R` 항목의 수정 날짜만 읽어요.
+- 앱은 어떤 파일도 지우거나 바꾸지 않아요. 쓰는 파일은 마을 저장 파일 `%USERPROFILE%\.block-village.json` 하나뿐이고, 이 제한은 앱 코드(`fs_write_text`)에 박혀 있어요.
+- 실행하는 프로그램은 `whoami`(휴지통 폴더 찾기)와 `curl.exe`(날씨 받기) 두 개로 제한돼 있어요.
+- 인터넷으로 나가는 것
+  - 날씨 서비스(Open-Meteo): 동네 이름과 좌표
+  - 갤러리(Supabase): 공개를 눌렀을 때만 마을 모습, 시대, 주민 수, 연구한 파일 수와 용량
+  - 파일 이름은 컴퓨터 밖으로 나가지 않아요.
+
+## 알아두실 점
+
+- **실제 Windows에서는 아직 실행해 보지 않았어요.** Rust 코드는 컴파일 검사를 통과했고, 화면 쪽은 가짜 Windows 환경으로 휴지통 감지, 작업표시줄 모드, 트레이, 날씨까지 시험했어요. 첫 빌드나 첫 실행에서 문제가 생기면 Actions의 오류 로그나 화면을 보내 주세요.
+- **코드 서명**: 서명이 없으면 설치할 때 SmartScreen 경고가 떠요. 인증서를 사서 서명하면 사라지는데, 1년에 수십만 원 정도 들어요.
+- **자동 업데이트**: 아직 없어요. 지금은 새 버전을 릴리스에서 다시 받아 설치하면 돼요. 마을 기록은 그대로 남아요. 원하시면 Tauri 업데이터를 붙일 수 있어요.
+- **익명 계정 남용 방지**: 사람이 많아지면 Supabase의 CAPTCHA 설정(Authentication → Attack Protection)을 켜는 걸 권해요.
+- 마인크래프트의 텍스처, 캐릭터, 소리는 쓰지 않았어요. 모든 그림은 이 프로젝트에서 새로 그린 거예요.
