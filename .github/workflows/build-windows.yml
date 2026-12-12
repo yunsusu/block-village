@@ -51,8 +51,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: '블록 마을 ${{ github.ref_name }}'
-          releaseBody: 'BlockVillage_..._x64-setup.exe 를 받아 실행하세요. "Windows의 PC 보호" 창이 뜨면 "추가 정보" → "실행"을 누르면 돼요.'
+          releaseName: '테스트마을 ${{ github.ref_name }}'
+          releaseBody: '테스트마을_..._x64-setup.exe 를 받아 실행하세요. "Windows의 PC 보호" 창이 뜨면 "추가 정보" → "실행"을 누르면 돼요.'
           releaseDraft: true
           prerelease: false
 

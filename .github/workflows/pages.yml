@@ -1,0 +1,52 @@
+name: pages
+
+# 웹 버전(GitHub Pages)을 올려요. exe 앱과 같은 Supabase 갤러리를 써요.
+# 처음 한 번 저장소 Settings → Pages → Source 를 "GitHub Actions" 로 바꿔 주세요.
+# 주소: https://<GitHub 아이디>.github.io/<저장소 이름>/
+on:
+  push:
+    branches: [main, master]
+    paths: ['src/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write config.js from repository secrets
+        shell: bash
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          REPO: ${{ github.repository }}
+        run: |
+          SB_URL="${SB_URL%/}"
+          if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
+            printf "window.BV_CONFIG = {\n  supabaseUrl: '%s',\n  supabaseAnonKey: '%s',\n  releasesUrl: 'https://github.com/%s/releases/latest',\n};\n" "$SB_URL" "$SB_KEY" "$REPO" > src/config.js
+            echo "config.js written from secrets"
+          else
+            echo "No Supabase secrets: keeping the committed src/config.js"
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: src
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

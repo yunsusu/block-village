@@ -48,6 +48,15 @@ git push origin v0.1.0
 
 새 버전을 낼 때는 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json` 세 곳의 `version` 을 올리고 새 태그를 붙여요.
 
+
+## 3-1. 웹 버전 올리기 (GitHub Pages, 선택)
+
+같은 게임을 웹사이트로도 열 수 있어요. 웹 버전과 exe 앱이 **같은 Supabase 갤러리**를 써서, 어디서 등록하든 서로의 마을이 보여요. 웹에서는 휴지통 감시 대신 파일을 끌어다 놓아 체험하고, 다운로드 메뉴에 설치 파일 받기 버튼이 나와요.
+
+1. 저장소 **Settings → Pages** 에서 **Source** 를 **GitHub Actions** 로 바꿔요. 저장소가 공개(Public)여야 무료로 쓸 수 있어요.
+2. **Actions → pages → Run workflow** 를 눌러요. 그다음부터는 `src/` 를 고쳐 올릴 때마다 자동으로 다시 올라가요.
+3. 1~2분 뒤 `https://<GitHub 아이디>.github.io/<저장소 이름>/` 에서 열려요. 이 저장소라면 <https://yunsusu.github.io/block-village/> 예요.
+
 ## 4. 설치하고 쓰기
 
 1. `테스트마을_0.1.0_x64-setup.exe` 를 실행해요.
@@ -86,6 +95,7 @@ npm run build    # 설치 파일 만들기 → src-tauri/target/release/bundle/n
 | `src-tauri/tauri.conf.json` | 앱 이름, 창, 설치 파일 설정 |
 | `supabase/schema.sql` | 갤러리 데이터베이스와 보안 규칙 |
 | `.github/workflows/build-windows.yml` | 설치 파일을 만드는 자동 빌드 |
+| `.github/workflows/pages.yml` | 웹 버전을 GitHub Pages에 올리는 자동 배포 |
 
 ## 개인정보와 안전
 
