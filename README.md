@@ -1,6 +1,6 @@
-# 테스트마을 (블록 마을 Windows 앱)
+# 블록 마을 (블록 마을 Windows 앱)
 
-저장소: <https://github.com/yunsusu/block-village> · 만든 사람: 테스트빌더
+저장소: <https://github.com/yunsusu/block-village> · 만든 사람: yunsusu
 
 작업표시줄 위에 사는 블록 마을이에요. 휴지통에 버린 파일을 주민들이 하나씩 가져가 연구하고, 기술을 발견하고, 알아서 마을을 지어요. 실제 날씨를 따라 비와 눈이 내리고, 다른 사람이 키운 마을을 갤러리에서 구경하고 응원할 수 있어요.
 
@@ -14,6 +14,7 @@
 
 1. <https://supabase.com> 에 가입하고 **New project** 를 만들어요. 지역은 `Northeast Asia (Seoul)` 을 고르면 빨라요.
 2. 왼쪽 메뉴 **SQL Editor** 를 열고, 이 폴더의 `supabase/schema.sql` 내용을 통째로 붙여넣은 뒤 **Run** 을 눌러요.
+   - 이미 예전에 실행했다면, 놀러가기 기능용으로 `supabase/visits.sql` 만 한 번 더 실행하면 돼요.
 3. **Authentication → Sign In / Providers** 에서 **Allow anonymous sign-ins** 를 켜요. 설치한 앱마다 익명 아이디가 하나씩 생기고, 그 아이디로 자기 마을만 고칠 수 있어요.
 4. 주소와 공개 키를 복사해 둬요. 프로젝트 화면 위쪽의 **Connect** 버튼을 누르면 둘 다 보여요. 주소창 끝에 `?showConnect=true` 를 붙여도 열려요.
    - `Project URL` (예: `https://abcd1234.supabase.co`). 주소창의 `dashboard/project/abcd1234` 에서 뒤의 글자로 직접 만들어도 돼요.
@@ -39,17 +40,12 @@
 **Actions** 탭 → **build-windows** → **Run workflow** 를 눌러요. 10~15분쯤 걸려요. 끝나면 그 실행 화면 아래 **Artifacts** 에서 `BlockVillage-setup` 을 내려받아요.
 
 **사람들에게 배포할 때**
-저장소 오른쪽 **Releases → Create a new release** 에서 태그 칸에 `v0.1.0` 처럼 새 태그를 적고(**Create new tag on publish**) **Publish release** 를 눌러요. git을 쓴다면 아래처럼 태그를 올려도 돼요. 10~15분 뒤 릴리스에 설치 파일이 자동으로 붙어요.
+저장소 오른쪽 **Releases → Draft a new release** 에서 태그 칸에 새 태그(예: `v0.1.1`, 이름은 자유)를 적고 **Create new tag on publish** 를 고른 뒤 **Publish release** 를 눌러요. 릴리스가 공개되는 순간 빌드가 시작되고, 10~15분 뒤 그 릴리스에 설치 파일이 붙어요. (태그만 올리고 릴리스를 만들지 않으면 빌드되지 않아요.)
+
+설치 파일은 두 개가 붙어요. 버전이 들어간 `블록 마을_0.1.0_x64-setup.exe` 와, 이름이 고정된 복사본 `BlockVillage-setup.exe` 예요. 고정된 쪽 덕분에 아래 링크는 **누르면 바로 최신 exe가 받아지고**, 새 버전을 내도 바뀌지 않아요. 로그인도 필요 없어요. 사람들에게는 이 링크 하나만 주면 돼요.
 
 ```
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-설치 파일은 두 개가 붙어요. 버전이 들어간 `테스트마을_0.1.0_x64-setup.exe` 와, 이름이 고정된 복사본 `TestVillage-setup.exe` 예요. 고정된 쪽 덕분에 아래 링크는 **누르면 바로 최신 exe가 받아지고**, 새 버전을 내도 바뀌지 않아요. 로그인도 필요 없어요. 사람들에게는 이 링크 하나만 주면 돼요.
-
-```
-https://github.com/yunsusu/block-village/releases/latest/download/TestVillage-setup.exe
+https://github.com/yunsusu/block-village/releases/latest/download/BlockVillage-setup.exe
 ```
 
 (Actions 화면의 **Artifacts** 는 저장소 주인 확인용이에요. 로그인이 필요하고 zip으로 받아져서 남에게 주기에는 맞지 않아요.)
@@ -67,12 +63,12 @@ https://github.com/yunsusu/block-village/releases/latest/download/TestVillage-se
 
 ## 4. 설치하고 쓰기
 
-1. `테스트마을_0.1.0_x64-setup.exe` 를 실행해요.
+1. `블록 마을_0.1.0_x64-setup.exe` 를 실행해요.
    - "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 눌러요. 코드 서명이 없는 앱이라서 뜨는 안내예요.
 2. 앱을 열면 휴지통 감시가 바로 켜져요. 그때 이미 휴지통에 있던 파일은 건너뛰고, 그 뒤로 버리는 파일부터 연구해요.
 3. **데스크탑 연결 → 작업표시줄 위로 올리기** 를 누르면 마을이 투명한 띠가 되어 작업표시줄 바로 위에 떠요.
    - 빈 곳은 클릭이 뒤로 통과해요. 주민, 건물, 오른쪽 아래 버튼만 눌려요.
-   - 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **테스트마을 끝내기** 를 눌러요.
+   - 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **블록 마을 끝내기** 를 눌러요.
 4. **날씨** 칸에 동네 이름을 적고, **설정 → 윈도우 시작 시 실행** 을 켜 두면 끝이에요.
 
 ## 5. 직접 빌드하기 (선택)

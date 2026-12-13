@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "테스트마을",
+  "productName": "블록 마을",
   "mainBinaryName": "BlockVillage",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "identifier": "com.blockvillage.desktop",
   "build": {
     "frontendDist": "../src"
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "테스트마을",
+        "title": "블록 마을",
         "width": 1080,
         "height": 800,
         "minWidth": 420,
@@ -32,7 +32,7 @@
     "targets": [
       "nsis"
     ],
-    "publisher": "테스트빌더",
+    "publisher": "yunsusu",
     "shortDescription": "휴지통에 버린 파일로 자라는 작업표시줄 마을",
     "longDescription": "작업표시줄 위에 사는 블록 마을. 휴지통에 버린 파일을 주민들이 연구해 마을을 키워요.",
     "icon": [
@@ -47,6 +47,6 @@
         "installMode": "currentUser"
       }
     },
-    "copyright": "© 2026 테스트빌더"
+    "copyright": "© 2026 yunsusu"
   }
 }

@@ -215,6 +215,49 @@ fn displays(window: tauri::WebviewWindow) -> Result<Vec<Disp>, String> {
         .collect())
 }
 
+/// True when another app's window covers its whole monitor (a full-screen game or video), so the village can step aside.
+#[tauri::command]
+fn fg_fullscreen() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::RECT;
+        use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId};
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_null() {
+                return false;
+            }
+            let mut pid: u32 = 0;
+            GetWindowThreadProcessId(fg, &mut pid);
+            if pid == std::process::id() {
+                return false;
+            }
+            // the desktop and the taskbar are never "full screen apps"
+            let mut buf = [0u16; 64];
+            let n = GetClassNameW(fg, buf.as_mut_ptr(), 64);
+            let class = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
+            if class == "Progman" || class == "WorkerW" || class == "Shell_TrayWnd" {
+                return false;
+            }
+            let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+            if GetWindowRect(fg, &mut r) == 0 {
+                return false;
+            }
+            let mon = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(mon, &mut mi) == 0 {
+                return false;
+            }
+            let m = mi.rcMonitor;
+            return r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom;
+        }
+    }
+    #[allow(unreachable_code)]
+    false
+}
+
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
@@ -246,7 +289,8 @@ pub fn run() {
             work_area,
             displays,
             cursor_pos,
-            quit_app
+            quit_app,
+            fg_fullscreen
         ])
         .on_window_event(|window, event| {
             // Closing the window keeps the village running in the tray; quit from the tray menu.
