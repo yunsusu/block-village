@@ -1,6 +1,6 @@
 {
   "name": "block-village",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "description": "작업표시줄 위에 사는 블록 마을 (Windows 데스크탑 앱)",
   "scripts": {

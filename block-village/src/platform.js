@@ -158,11 +158,11 @@
   let tray = null;
   async function setTray(o) {
     const items = (o.menu || []).map((m, i) => ({ id: 'm' + i, text: m.label, action: () => m.click && m.click({}) }));
-    items.push({ id: 'quit', text: '테스트마을 끝내기', action: () => inv('quit_app') });
+    items.push({ id: 'quit', text: '블록 마을 끝내기', action: () => inv('quit_app') });
     const menu = await T.menu.Menu.new({ items });
     if (!tray) {
       const icon = await T.app.defaultWindowIcon();
-      tray = await T.tray.TrayIcon.new({ id: 'block-village', icon, menu, tooltip: '테스트마을' });
+      tray = await T.tray.TrayIcon.new({ id: 'block-village', icon, menu, tooltip: '블록 마을' });
     } else {
       await tray.setMenu(menu);
     }
@@ -173,7 +173,7 @@
       const n = T.notification;
       let ok = await n.isPermissionGranted();
       if (!ok) ok = (await n.requestPermission()) === 'granted';
-      if (ok) n.sendNotification({ title: '테스트마을', body: String(body).slice(0, 300) });
+      if (ok) n.sendNotification({ title: '블록 마을', body: String(body).slice(0, 300) });
     },
   };
   const allGranted = { 'full-access': 'granted', overlay: 'granted', shortcuts: 'granted', notifications: 'granted', 'menu-bar': 'granted' };
