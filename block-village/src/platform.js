@@ -112,8 +112,15 @@
     },
     setBounds: async (b) => {
       const all = b.x != null && b.y != null && b.width != null && b.height != null;
+      let done = false;
       if (all && win.setBoundsAll) {
         await win.setBoundsAll({ x: b.x, y: b.y, width: b.width, height: b.height });   // one step, no flicker
+        done = true;
+      } else if (all && inv) {
+        try { await inv('set_bounds_all', { x: b.x, y: b.y, width: b.width, height: b.height }); done = true; } catch (e) { /* older app: two steps below */ }
+      }
+      if (done) {
+        /* moved and sized together */
       } else if (all && b.height > lastH) {
         await win.setPosition(LP(b.x, b.y)); await win.setSize(LS(b.width, b.height)); // growing up: move first
       } else {
@@ -152,6 +159,16 @@
     },
     getCursorScreenPoint: async () => { const [x, y] = await inv('cursor_pos'); return { x, y }; },
     fgFullscreen: () => inv('fg_fullscreen').then((v) => !!v).catch(() => false),
+    taskbarRects: async () => {
+      /* only taskbars on the monitor this window is on, so a monitor with another scale can't be mistaken for ours */
+      const cm = T && T.window && typeof T.window.currentMonitor === 'function' ? T.window.currentMonitor().catch(() => null) : Promise.resolve(null);
+      const [a, sf0, mon] = await Promise.all([inv('taskbar_rects'), win.scaleFactor(), cm]);
+      if (!Array.isArray(a)) return null;
+      let rs = a;
+      if (mon && mon.position && mon.size) { const L = mon.position.x, Tp = mon.position.y, Rr = L + mon.size.width, Bt = Tp + mon.size.height; rs = a.filter((r) => r[0] < Rr - 2 && r[2] > L + 2 && r[1] < Bt + 2 && r[3] > Tp - 2); }
+      return rs.map((r) => r.map((v) => v / sf0));
+    },
+    taskbar: () => inv('taskbar_info').then((a) => (Array.isArray(a) ? { autoHide: !!a[0], edge: a[1], rect: a.slice(2) } : null)).catch(() => null),
   };
 
   /* ---------- tray, notifications ---------- */
@@ -207,6 +224,9 @@
     }, true);
   }
 
+  /* the app's own version, for the new-version notice */
+  window.BV_VERSION = () => (T && T.app && T.app.getVersion ? T.app.getVersion() : Promise.resolve(null));
+
   /* start with Windows (settings button in the page) */
   if (T && T.autostart) {
     window.BV_AUTOSTART = { isEnabled: () => T.autostart.isEnabled(), enable: () => T.autostart.enable(), disable: () => T.autostart.disable() };
@@ -233,15 +253,39 @@
     collection: (name) => ({
       onSnapshot(cb, onErr) {
         if (!TABLES[name]) return () => {};
-        let stop = false;
-        const load = async () => {
-          const { data, error } = await sb.from(name).select('id,data').limit(5000);
-          if (stop) return;
-          if (error) { if (onErr) onErr(error); return; }
-          cb({ docs: (data || []).map((r) => ({ id: r.id, data: () => r.data || {} })), metadata: { fromCache: false } });
+        /* Only rows changed since the last look are fetched (the server stamps updated_at, see sync.sql), with a 3 s
+           overlap so a slow write is not missed. Every 30 min everything is fetched again, which also drops deleted rows.
+           While the player is not looking at other villages (window.BV_FAST false) it checks every 150 s instead of 45 s. */
+        let stop = false, busy = false, since = '', lastFull = 0, lastLoad = 0;
+        const cache = new Map();
+        const load = async (forceFull) => {
+          if (busy || !sb) return;
+          busy = true; lastLoad = Date.now();
+          try {
+            const full = forceFull === true || !since || Date.now() - lastFull > 30 * 60e3;
+            let q = sb.from(name).select('id,data,updated_at');
+            if (!full) q = q.gt('updated_at', new Date(Date.parse(since) - 3000).toISOString());
+            const { data, error } = await q.order('updated_at', { ascending: true }).limit(5000);
+            if (stop) return;
+            if (error) { if (onErr) onErr(error); return; }
+            let changed = full;
+            if (full) { cache.clear(); lastFull = Date.now(); }
+            for (const r of data || []) {
+              const s = JSON.stringify(r.data || {});
+              const old = cache.get(r.id);
+              if (!old || old.s !== s) { cache.set(r.id, { s, d: r.data || {} }); changed = true; }
+              if (r.updated_at && (!since || Date.parse(r.updated_at) > Date.parse(since))) since = r.updated_at;
+            }
+            if (!changed) return;
+            cb({ docs: [...cache.entries()].map(([id, v]) => ({ id, data: () => v.d })), metadata: { fromCache: false } });
+          } finally { busy = false; }
         };
-        load();
-        const t = setInterval(() => { if (!document.hidden) load(); }, 45000);
+        load(true);
+        const t = setInterval(() => {
+          if (document.hidden) return;
+          const gap = window.BV_FAST ? 45000 : 150000;
+          if (Date.now() - lastLoad >= gap) load();
+        }, 5000);
         reloaders[name] = load;
         return () => { stop = true; clearInterval(t); };
       },
@@ -265,6 +309,77 @@
     },
   });
   const user = Object.freeze({ id: async () => uid, isOwner: async () => false });
+  /* patch notes: one row per version in the `patch_notes` table, written from the Supabase dashboard. The app only reads. */
+  /* tells the app the page is alive; if these stop while the window is on screen, the app reloads the page */
+  window.BV_BEAT = () => inv('heartbeat').catch(() => {});
+  window.BV_PATCHES = async () => {
+    await ready;
+    if (!sb) return null;
+    const { data, error } = await sb.from('patch_notes').select('version,body,visible').limit(300);
+    if (error) { console.warn('patch notes:', error.message); return null; }
+    return data || [];
+  };
+
+  /* coin gifts written from the Supabase dashboard (coin_grants). Each village claims a row once (coin_claims). */
+  window.BV_GRANTS = async () => {
+    await ready;
+    if (!sb || !uid) return null;
+    const { data, error } = await sb.from('coin_grants').select('id,amount,note,target,active,expires_at,created_at').limit(200);
+    if (error) { console.warn('coin grants:', error.message); return null; }
+    const { data: cl } = await sb.from('coin_claims').select('grant_id').eq('uid', uid).limit(1000);
+    const got = new Set((cl || []).map((c) => String(c.grant_id)));
+    return (data || []).map((r) => ({ ...r, claimed: got.has(String(r.id)) }));
+  };
+  window.BV_CLAIM = async (id) => {
+    await ready;
+    if (!sb || !uid) return 'err';
+    const { error } = await sb.from('coin_claims').insert({ grant_id: id, uid });
+    if (!error) return 'ok';
+    if (error.code === '23505') return 'dup';
+    console.warn('coin claim:', error.message);
+    return 'err';
+  };
+
+  /* shared themes (themes.sql): one theme per village. The list carries only names and small previews; the full
+     picture set is fetched when someone imports a theme or walks into a village that uses it. */
+  window.BV_THEMES = Object.freeze({
+    me: () => uid,
+    list: async () => {
+      await ready;
+      if (!sb) return null;
+      const { data, error } = await sb.from('themes').select('id,name,author,preview,updated_at').order('updated_at', { ascending: false }).limit(120);
+      if (error) { console.warn('themes:', error.message); return null; }
+      return data || [];
+    },
+    get: async (id) => {
+      await ready;
+      if (!sb) return null;
+      const { data, error } = await sb.from('themes').select('id,name,author,data,updated_at').eq('id', id).maybeSingle();
+      if (error) { console.warn('theme:', error.message); return null; }
+      return data;
+    },
+    publish: async (t) => {
+      await ready;
+      if (!sb || !uid) return 'err';
+      const { error } = await sb.from('themes').upsert({ id: uid, name: t.name, author: t.author, preview: t.preview, data: t.data });
+      if (error) { console.warn('theme publish:', error.message); return /size/.test(error.message) ? 'big' : 'err'; }
+      return 'ok';
+    },
+    unpublish: async () => {
+      await ready;
+      if (!sb || !uid) return 'err';
+      const { error } = await sb.from('themes').delete().eq('id', uid);
+      return error ? 'err' : 'ok';
+    },
+    report: async (id) => {
+      await ready;
+      if (!sb || !uid) return 'err';
+      const { error } = await sb.from('theme_reports').insert({ theme_id: id, uid });
+      if (!error || error.code === '23505') return 'ok';
+      console.warn('theme report:', error.message);
+      return 'err';
+    },
+  });
 
   window.claude = Object.freeze({
     use: async (name) => {
