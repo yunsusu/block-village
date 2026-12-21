@@ -273,7 +273,7 @@ dependencies = [
 
 [[package]]
 name = "block-village"
-version = "0.1.0"
+version = "0.1.73"
 dependencies = [
  "serde",
  "serde_json",

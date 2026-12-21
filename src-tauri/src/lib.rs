@@ -156,6 +156,41 @@ fn work_area(window: tauri::WebviewWindow) -> Result<[i32; 4], String> {
     Ok([p.x, p.y, s.width as i32, s.height as i32 - 48])
 }
 
+/// Move and resize the window in one step (logical pixels). Two separate calls (move, then resize) show the
+/// strip half-moved for a frame when a card makes the window grow upward, which looks like a flicker.
+#[tauri::command]
+fn set_bounds_all(window: tauri::WebviewWindow, x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOZORDER,
+        };
+        let sf = window.scale_factor().map_err(|e| e.to_string())?;
+        if let Ok(h) = window.hwnd() {
+            let ok = unsafe {
+                SetWindowPos(
+                    h.0 as _,
+                    std::ptr::null_mut(),
+                    (x * sf).round() as i32,
+                    (y * sf).round() as i32,
+                    (width * sf).round() as i32,
+                    (height * sf).round() as i32,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+                )
+            };
+            if ok != 0 {
+                return Ok(());
+            }
+        }
+    }
+    window
+        .set_position(tauri::LogicalPosition::new(x, y))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_size(tauri::LogicalSize::new(width, height))
+        .map_err(|e| e.to_string())
+}
+
 /// Cursor position in physical screen pixels.
 #[tauri::command]
 fn cursor_pos(app: tauri::AppHandle) -> Result<[f64; 2], String> {
@@ -216,16 +251,18 @@ fn displays(window: tauri::WebviewWindow) -> Result<Vec<Disp>, String> {
 }
 
 /// True when another app's window covers its whole monitor (a full-screen game or video), so the village can step aside.
+/// A maximized window is not full screen even when it covers the monitor (with an auto-hidden taskbar it does),
+/// and the desktop, the taskbars, Start/search and task view never count.
 #[tauri::command]
 fn fg_fullscreen() -> bool {
     #[cfg(windows)]
     {
         use windows_sys::Win32::Foundation::RECT;
         use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
-        use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, GWL_STYLE, WS_CAPTION, WS_THICKFRAME};
         unsafe {
             let fg = GetForegroundWindow();
-            if fg.is_null() {
+            if fg.is_null() || IsWindowVisible(fg) == 0 || IsIconic(fg) != 0 {
                 return false;
             }
             let mut pid: u32 = 0;
@@ -233,11 +270,19 @@ fn fg_fullscreen() -> bool {
             if pid == std::process::id() {
                 return false;
             }
-            // the desktop and the taskbar are never "full screen apps"
             let mut buf = [0u16; 64];
             let n = GetClassNameW(fg, buf.as_mut_ptr(), 64);
             let class = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
-            if class == "Progman" || class == "WorkerW" || class == "Shell_TrayWnd" {
+            const SHELL: [&str; 9] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "MultitaskingViewFrame", "XamlExplorerHostIslandWindow", "Windows.UI.Core.CoreWindow", "ForegroundStaging", "TopLevelWindowForOverflowXamlIsland"];
+            if SHELL.contains(&class.as_str()) {
+                return false;
+            }
+            // an ordinary maximized window (title bar and resizable frame) is not a full-screen app
+            let style = GetWindowLongW(fg, GWL_STYLE) as u32;
+            if IsZoomed(fg) != 0 && (style & WS_CAPTION) == WS_CAPTION {
+                return false;
+            }
+            if (style & WS_CAPTION) == WS_CAPTION && (style & WS_THICKFRAME) != 0 {
                 return false;
             }
             let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
@@ -258,9 +303,116 @@ fn fg_fullscreen() -> bool {
     false
 }
 
+/// Where each taskbar window is right now: [left, top, right, bottom] in physical pixels.
+/// An auto-hidden taskbar sits almost entirely off screen, so this tells whether it is showing.
+#[tauri::command]
+fn taskbar_rects() -> Vec<[i32; 4]> {
+    #[allow(unused_mut)]
+    let mut out: Vec<[i32; 4]> = Vec::new();
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::RECT;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowRect, IsWindowVisible};
+        let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
+        for class in ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
+            let c = wide(class);
+            unsafe {
+                let mut h = FindWindowExW(std::ptr::null_mut(), std::ptr::null_mut(), c.as_ptr(), std::ptr::null());
+                let mut n = 0;
+                while !h.is_null() && n < 8 {
+                    let mut r: RECT = std::mem::zeroed();
+                    if IsWindowVisible(h) != 0 && GetWindowRect(h, &mut r) != 0 {
+                        out.push([r.left, r.top, r.right, r.bottom]);
+                    }
+                    h = FindWindowExW(std::ptr::null_mut(), h, c.as_ptr(), std::ptr::null());
+                    n += 1;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The primary taskbar: [auto-hide 0/1, edge (0 left, 1 top, 2 right, 3 bottom), left, top, right, bottom] in physical pixels.
+#[tauri::command]
+fn taskbar_info() -> [i32; 6] {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_GETTASKBARPOS, ABS_AUTOHIDE, APPBARDATA};
+        unsafe {
+            let mut d: APPBARDATA = std::mem::zeroed();
+            d.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
+            let state = SHAppBarMessage(ABM_GETSTATE, &mut d) as u32;
+            let auto_hide = if state & ABS_AUTOHIDE != 0 { 1 } else { 0 };
+            let mut p: APPBARDATA = std::mem::zeroed();
+            p.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
+            if SHAppBarMessage(ABM_GETTASKBARPOS, &mut p) != 0 {
+                return [auto_hide, p.uEdge as i32, p.rc.left, p.rc.top, p.rc.right, p.rc.bottom];
+            }
+            return [auto_hide, 3, 0, 0, 0, 0];
+        }
+    }
+    #[allow(unreachable_code)]
+    [0, 3, 0, 0, 0, 0]
+}
+
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
+}
+
+
+/* ---------- watchdog: if the page stops answering (out of memory, a crashed renderer, a hang), reload it ---------- */
+static LAST_BEAT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// The village page calls this every 20 seconds while it is running normally.
+#[tauri::command]
+fn heartbeat() {
+    LAST_BEAT.store(now_secs(), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Checks every 20 seconds. Only while the window is on screen (a hidden page may be slowed down by Windows),
+/// only after the page has beaten at least once, and at most 3 reloads an hour so it can never loop.
+fn watchdog(app: tauri::AppHandle) {
+    use std::sync::atomic::Ordering;
+    let mut reloads: Vec<u64> = Vec::new();
+    let mut was_visible = false;
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        let Some(w) = app.get_webview_window("main") else { continue };
+        let visible = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+        let now = now_secs();
+        if !visible {
+            was_visible = false;
+            continue;
+        }
+        if !was_visible {
+            // just shown again: give the page a fresh minute to wake up
+            was_visible = true;
+            if LAST_BEAT.load(Ordering::Relaxed) != 0 {
+                LAST_BEAT.store(now, Ordering::Relaxed);
+            }
+            continue;
+        }
+        let last = LAST_BEAT.load(Ordering::Relaxed);
+        if last == 0 || now.saturating_sub(last) < 150 {
+            continue;
+        }
+        reloads.retain(|t| now.saturating_sub(*t) < 3600);
+        if reloads.len() >= 3 {
+            continue;
+        }
+        reloads.push(now);
+        LAST_BEAT.store(now, Ordering::Relaxed);
+        let _ = w.reload();
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -289,9 +441,18 @@ pub fn run() {
             work_area,
             displays,
             cursor_pos,
+            set_bounds_all,
             quit_app,
-            fg_fullscreen
+            fg_fullscreen,
+            taskbar_info,
+            taskbar_rects,
+            heartbeat
         ])
+        .setup(|app| {
+            let h = app.handle().clone();
+            std::thread::spawn(move || watchdog(h));
+            Ok(())
+        })
         .on_window_event(|window, event| {
             // Closing the window keeps the village running in the tray; quit from the tray menu.
             if let WindowEvent::CloseRequested { api, .. } = event {

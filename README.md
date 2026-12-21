@@ -15,6 +15,10 @@
 1. <https://supabase.com> 에 가입하고 **New project** 를 만들어요. 지역은 `Northeast Asia (Seoul)` 을 고르면 빨라요.
 2. 왼쪽 메뉴 **SQL Editor** 를 열고, 이 폴더의 `supabase/schema.sql` 내용을 통째로 붙여넣은 뒤 **Run** 을 눌러요.
    - 이미 예전에 실행했다면, 놀러가기 기능용으로 `supabase/visits.sql` 만 한 번 더 실행하면 돼요.
+   - 패치 내역 탭용으로 `supabase/patch_notes.sql` 도 한 번 실행해요. 새 버전을 낼 때는 Table Editor의 `patch_notes` 표에 한 줄 추가하면 앱에 바로 보여요(version: `0.1.48`, body: 한 줄에 한 항목, visible: 체크).
+   - 패치 내역은 세 곳에서 모여요: 앱에 들어 있는 기본 목록 < 깃허브 릴리스 설명 < `patch_notes` 표. 그래서 릴리스할 때 **설명란에 한 줄에 하나씩** 적기만 해도 앱 패치 내역에 떠요. 표에 같은 버전이 있으면 표 내용이 이기고, 표에서 visible 체크를 빼면 그 버전은 어디서 왔든 숨겨요.
+
+> **테스트판(exe, Electron)과 본판(Tauri)의 차이**: 테스트판은 작업표시줄 자동 숨기기를 마우스 위치로만 짐작하고(본판은 윈도우에 직접 물어봐요), 새 버전 알림·자동 업데이트가 없어요. 작업표시줄 관련 확인은 본판으로 해 주세요.
 3. **Authentication → Sign In / Providers** 에서 **Allow anonymous sign-ins** 를 켜요. 설치한 앱마다 익명 아이디가 하나씩 생기고, 그 아이디로 자기 마을만 고칠 수 있어요.
 4. 주소와 공개 키를 복사해 둬요. 프로젝트 화면 위쪽의 **Connect** 버튼을 누르면 둘 다 보여요. 주소창 끝에 `?showConnect=true` 를 붙여도 열려요.
    - `Project URL` (예: `https://abcd1234.supabase.co`). 주소창의 `dashboard/project/abcd1234` 에서 뒤의 글자로 직접 만들어도 돼요.
@@ -50,8 +54,18 @@ https://github.com/yunsusu/block-village/releases/latest/download/BlockVillage-s
 
 (Actions 화면의 **Artifacts** 는 저장소 주인 확인용이에요. 로그인이 필요하고 zip으로 받아져서 남에게 주기에는 맞지 않아요.)
 
-새 버전을 낼 때는 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json` 세 곳의 `version` 을 올리고 새 태그를 붙여요.
+새 버전을 낼 때는 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`, `electron/package.json`, `electron/app/package.json` 다섯 곳의 `version` 을 올리고 새 태그를 붙여요. 다섯 곳이 다르면 Windows 앱(zip) 빌드가 멈춰요.
 
+
+## 3-0. Windows 앱(zip, Electron) 만들기
+
+설치 없이 압축만 풀어 쓰는 `BlockVillage-win64.zip` 도 같은 방식으로 만들어져요. 소스는 `electron/` 폴더예요.
+
+- 릴리스를 Publish하면 **build-electron** 이 zip을 만들어 같은 릴리스에 붙여요. Actions 탭에서 직접 실행하면 **Artifacts** 에 `BlockVillage-win64` 로 올라가요.
+- 게임 화면은 `src/` 를 그대로 써요. 빌드할 때 설치 안내 한 줄만 zip용 문장으로 바꿔요.
+- Electron 버전은 `electron/package.json` 에 고정돼 있어요(지금 33.2.1).
+- 내 컴퓨터에서 만들 때: `cd electron` → `npm ci` → `npm run build` → `electron/out/BlockVillage-win64.zip`. Windows가 아닌 곳에서는 `npm_config_platform=win32 npm_config_arch=x64 npm ci` 로 받아요.
+- `electron/app/package.json` 의 `name` 과 `productName` 은 바꾸지 마세요. 바꾸면 Windows가 마을 기록을 다른 폴더에서 찾을 수 있어요.
 
 ## 3-1. 웹 버전 올리기 (GitHub Pages, 선택)
 
@@ -98,6 +112,7 @@ npm run build    # 설치 파일 만들기 → src-tauri/target/release/bundle/n
 | `src-tauri/src/lib.rs` | 휴지통 기록 읽기, 작업 영역, 커서 위치 같은 Windows 기능 |
 | `src-tauri/tauri.conf.json` | 앱 이름, 창, 설치 파일 설정 |
 | `supabase/schema.sql` | 갤러리 데이터베이스와 보안 규칙 |
+| `supabase/patch_notes.sql` | 패치 내역 표와 보안 규칙(읽기만 공개), 지금까지의 내역 |
 | `.github/workflows/build-windows.yml` | 설치 파일을 만드는 자동 빌드 |
 | `.github/workflows/pages.yml` | 웹 버전을 GitHub Pages에 올리는 자동 배포 |
 
