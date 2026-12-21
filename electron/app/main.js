@@ -6,6 +6,10 @@ const fs = require('fs');
 const { execFile } = require('child_process');
 
 app.setName('BlockVillage');
+// keep drawing when another window (a screen capture overlay, a full-screen app) covers the village for a moment;
+// otherwise Chromium stops painting the hidden window and the village flashes when it comes back
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.setAppUserModelId('com.blockvillage.trial');
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -40,6 +44,7 @@ function createWindow(m) {
       contextIsolation: false,
       nodeIntegration: false,
       sandbox: false,
+      backgroundThrottling: false,
       additionalArguments: [overlay ? '--bv-overlay=1' : '--bv-overlay=0'],
     },
   });

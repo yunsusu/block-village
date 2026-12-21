@@ -277,6 +277,10 @@ fn fg_fullscreen() -> bool {
             if SHELL.contains(&class.as_str()) {
                 return false;
             }
+            // screen capture tools (Win+Shift+S, Snipping Tool, ShareX…) cover the whole screen for a moment: not a full-screen app
+            if capture_tool(pid) {
+                return false;
+            }
             // an ordinary maximized window (title bar and resizable frame) is not a full-screen app
             let style = GetWindowLongW(fg, GWL_STYLE) as u32;
             if IsZoomed(fg) != 0 && (style & WS_CAPTION) == WS_CAPTION {
@@ -301,6 +305,33 @@ fn fg_fullscreen() -> bool {
     }
     #[allow(unreachable_code)]
     false
+}
+
+/// True when the process is a screen capture tool, whose overlay covers the whole screen while you pick an area.
+#[cfg(windows)]
+fn capture_tool(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    const TOOLS: [&str; 11] = [
+        "screenclippinghost.exe", "snippingtool.exe", "screensketch.exe", "sharex.exe", "greenshot.exe",
+        "lightshot.exe", "picpick.exe", "snipaste.exe", "flameshot.exe", "gamebar.exe", "capture2text.exe",
+    ];
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return false;
+        }
+        let mut buf = [0u16; 520];
+        let mut len: u32 = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len) != 0;
+        CloseHandle(h);
+        if !ok {
+            return false;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+        let name = path.rsplit(['\\', '/']).next().unwrap_or("");
+        TOOLS.contains(&name)
+    }
 }
 
 /// Where each taskbar window is right now: [left, top, right, bottom] in physical pixels.
