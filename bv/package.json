@@ -1,0 +1,14 @@
+{
+  "name": "block-village",
+  "version": "0.1.89",
+  "private": true,
+  "description": "작업표시줄 위에 사는 블록 마을 (Windows 데스크탑 앱)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

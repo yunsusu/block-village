@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "블록 마을",
+  "mainBinaryName": "BlockVillage",
+  "version": "0.1.89",
+  "identifier": "com.blockvillage.desktop",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "블록 마을",
+        "width": 1080,
+        "height": 800,
+        "minWidth": 420,
+        "minHeight": 200,
+        "transparent": true,
+        "decorations": true,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "yunsusu",
+    "shortDescription": "휴지통에 버린 파일로 자라는 작업표시줄 마을",
+    "longDescription": "작업표시줄 위에 사는 블록 마을. 휴지통에 버린 파일을 주민들이 연구해 마을을 키워요.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "copyright": "© 2026 yunsusu"
+  }
+}
