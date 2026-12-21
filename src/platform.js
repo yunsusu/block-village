@@ -91,14 +91,23 @@
         await win.setSkipTaskbar(true);
       } else {
         ignoring = false; clearTimeout(pollT);
-        await win.setIgnoreCursorEvents(false);
-        await win.setAlwaysOnTop(false);
-        await win.setSkipTaskbar(false);
-        await win.setDecorations(true);
-        await win.setResizable(true);
-        await win.setSize(LS(o.width || 1080, o.height || 800));
-        await win.center();
         document.documentElement.style.background = '';
+        /* each step on its own: one refused step must not leave the window half switched */
+        const step = (f) => Promise.resolve().then(f).catch(() => {});
+        const W = o.width || 1080, H = o.height || 800;
+        await step(() => win.setIgnoreCursorEvents(false));
+        await step(() => win.setAlwaysOnTop(false));
+        await step(() => win.setSkipTaskbar(false));
+        await step(() => win.setDecorations(true));
+        await step(() => win.setResizable(true));
+        await step(() => win.setSize(LS(W, H)));
+        await step(async () => {
+          try { await win.center(); } catch (e) {   // older installs may not allow center: work it out from the work area
+            const [[x, y, w, h], sf] = await Promise.all([inv('work_area'), win.scaleFactor()]);
+            await win.setPosition(LP(x / sf + Math.max(0, (w / sf - W) / 2), y / sf + Math.max(0, (h / sf - H) / 2)));
+          }
+        });
+        await step(() => win.setIgnoreCursorEvents(false));
       }
       geo = null;
       return { applied: 'now', reloading: false, options: o };
