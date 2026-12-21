@@ -54,7 +54,7 @@ header p{margin:8px 0 0;max-width:62ch;color:var(--mut)}
 <style>
 .desk{position:relative;height:clamp(290px,33vw,350px);overflow:hidden;background:#79b8f2;border:3px solid var(--line);transition:background .8s}
 .desk.cloudy{background:#9fb4c8}.desk.rain{background:#7d8c9c}.desk.storm{background:#4a5260}.desk.snow{background:#c3ced8}.desk.fog{background:#c9cfd2}
-.desk.night{background:#0f1830}.desk.night.cloudy,.desk.night.rain,.desk.night.fog,.desk.night.snow{background:#1e2430}.desk.night.storm{background:#14161c}
+.desk::before{content:'';position:absolute;inset:0;background:#0b1230;opacity:var(--dk,0);pointer-events:none}.ov .desk::before{display:none}
 .desk.drag{outline:4px dashed var(--gold);outline-offset:-10px}
 .hint{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between;z-index:2}
 .hint div{background:#000000a0;color:#fff;padding:6px 12px}
@@ -744,7 +744,7 @@ html.hc .tk{border-color:#000;color:#111}
 :focus-visible{outline:3px solid #3f76e4;outline-offset:2px}
 .dlbtn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;font-family:Galmuri11,sans-serif;font-size:16px;color:#fff;text-decoration:none;background:#4e9a2f var(--tx-grass,none) 0 0/32px 32px;border:3px solid #1f3a12;box-shadow:inset -3px -3px 0 #0003,inset 3px 3px 0 #fff3}
 .dlbtn:hover{filter:brightness(1.08)}
-.desk.th-space{background:#40306a}.desk.th-space.night{background:#0b0820}
+.desk.th-space{background:#40306a}.desk.th-space::before{background:#05030f}
 .v .visit{margin-left:6px;min-height:30px;padding:0 10px;font-size:12.5px;background:var(--water) var(--tx-water,none) 0 0/32px 32px}
 #visitDlg{border:3px solid var(--line);background:var(--card);color:var(--ink);padding:14px 18px 18px;width:min(760px,96vw);max-height:92vh;overflow:auto;box-shadow:6px 6px 0 #0004}
 #visitDlg::backdrop{background:#0006}
@@ -1229,6 +1229,11 @@ function gClock(){const L=TMODE[st.opt.tmode||'real'];if(!L){const d=new Date();
 const gHour=()=>gClock().h;
 function clockTxt(){const c=gClock(),hh=Math.floor(c.h),mm=Math.floor((c.h-hh)*60),s=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');if(gameMode()&&st.gd0==null)st.gd0=c.day;return gameMode()?`${c.day-st.gd0+1}일째 ${s}`:s}
 const isNight=()=>{const h=gHour();return h<6||h>=19};
+/* how dark it is now, 0 (day) .. 1 (night): it gets dark slowly around sunset and light slowly around sunrise */
+function sunTimes(){const c=gClock();let doy;if(gameMode())doy=(c.m-1)*30.4+15;else{const d=new Date(),j=new Date(d.getFullYear(),0,1);doy=(d-j)/864e5}
+  const half=6.08+1.29*Math.cos(2*Math.PI*(doy-172)/365);return {rise:12.55-half,set:12.55+half}}
+function darkness(){const h=gHour(),s=sunTimes(),ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  return h>=12.55?ss((h-(s.set-0.5))/1.6):1-ss((h-(s.rise-1.0))/1.6)}
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const cnt=(s,k)=>s.built.filter(x=>x===k).length;
 const capOf=s=>s.built.reduce((a,k)=>a+(B[k]?.cap||0),0)+(s===st?2*upgL('house'):0);
@@ -2778,7 +2783,8 @@ frame.paint=function(t){
 const LEAVE=[],GW={},SNACKN={};
 function frameBody(t){
   const n=isNight(),wx=curWx(),wk=wx.kind;
-  const sc=scene(cx,W,H,st,{u:uIntCur,align:ov?st.opt.ovAlign:'left',night:n,hills:!ov,wx:wk,snow:THID==='xmas'?Math.max(0.7,st.snow||0):(st.snow||0),t:RM?0:t,season:season()}),u=sc.u,p=Math.max(1,Math.round(u*0.4));LASTY0=sc.y0;LASTP=p;
+  const DK=darkness();{const dkEl=$('desk'),v=(DK*0.9).toFixed(2);if(dkEl&&dkEl.style.getPropertyValue('--dk')!==v)dkEl.style.setProperty('--dk',v)}
+  const sc=scene(cx,W,H,st,{u:uIntCur,align:ov?st.opt.ovAlign:'left',night:DK>0.5,hills:!ov,wx:wk,snow:THID==='xmas'?Math.max(0.7,st.snow||0):(st.snow||0),t:RM?0:t,season:season()}),u=sc.u,p=Math.max(1,Math.round(u*0.4));LASTY0=sc.y0;LASTP=p;
   if((st.fest||0)>Date.now())festFx(cx,sc,W,u,t,n);
   const spot=k=>{const o=sc.L.out.find(x=>x.k===k&&!x.job);return o?o.x+B[k].w*u/2:null};
   const labO=sc.L.out.find(x=>x.i===0&&!x.job&&B[x.k]&&B[x.k].lab),labC=labO?labO.x+B[labO.k].w*u/2:null,labX=labC??spot('library')??60,fireX=labC??60,site=sc.L.out.find(x=>x.job)||sc.L.out.find(x=>x.rp!=null);
@@ -2799,7 +2805,7 @@ function frameBody(t){
     if(o.k==='forge'||o.k==='mill'){const x0=o.x+11.5*u,top=sc.y0-(o.k==='forge'?14:19)*u;for(let i=0;i<3;i++){const q=((t/30+i*33)%100)/100;cx.fillStyle=`rgba(200,200,200,${(0.7-q*0.7).toFixed(2)})`;cx.fillRect(x0+Math.sin(q*6+i)*u,top-q*12*u,u*1.5,u*1.5)}}
   }
   HITS=[];for(const a of sc.L.back.concat(sc.L.out)){const b=B[a.k];HITS.push({t:'b',k:a.k,i:a.i,job:a.job,gd:a.gd,gid:a.gid,pid:a.pid,x:a.x,y:a.y0-b.h*a.u,w:b.w*a.u,h:b.h*a.u})}
-  if(n){const L2=sc.L.out;for(let i=0;i<L2.length-1;i++){const a=L2[i],x0=a.x+(B[a.k].w+1.5)*u;cx.fillStyle='#ffd35a1c';cx.fillRect(x0-3*u,sc.y0-10*u,7*u,10*u);cx.fillStyle='#5a432a';cx.fillRect(x0,sc.y0-6*u,u,6*u);cx.fillStyle='#ffd35a';cx.fillRect(x0-u*0.5,sc.y0-7.5*u,u*2,u*1.5)}}
+  const LAMPX=[];if(DK>0.5){const L2=sc.L.out;for(let i=0;i<L2.length-1;i++){const a=L2[i],x0=a.x+(B[a.k].w+1.5)*u;cx.fillStyle='#5a432a';cx.fillRect(x0,sc.y0-6*u,u,6*u);LAMPX.push(x0)}}   // street lamps: the light goes on after the dark layer below
   if(nightNow()&&!RM){cx.fillStyle='#ffffffb0';cx.font='12px Galmuri9,sans-serif';for(const a of sc.L.out.concat(sc.L.back))if(a.k==='house'||a.k==='hut'||a.k==='tent'){const k=Math.floor(t/700+a.x)%3;cx.fillText('z',a.x+B[a.k].w*a.u*0.7+k*3,a.y0-(B[a.k].h+1)*a.u-k*5)}}
   const xs0=sc.L.out.map(o2=>o2.x),xsA=sc.L.out.concat(sc.L.back||[]).filter(o2=>B[o2.k]),xEnd=xsA.length?Math.max(sc.L.end,...xsA.map(o2=>o2.x+B[o2.k].w*(o2.u||u))):W,wLo=Math.max(6,(xsA.length?Math.min(...xsA.map(o2=>o2.x)):0)-40),wHi=Math.max(wLo+60,Math.min(W-30,xEnd+40));
   layRescale('home',W,sc,wLo,wHi,f=>{for(const w of walkers){w.x=f(w.x);if(w.jx!=null)w.jx=f(w.jx);if(w.wp!=null)w.wp=f(w.wp)}for(const c of cats)c.x=f(c.x)});
@@ -2926,6 +2932,14 @@ function frameBody(t){
     GOBFO=null;try{raidFx(cx,raid,tau,sc,p,W,vx0,vx1,front,t,GX,GPOS)}catch(e){console.error(e)}
     if(!raid.win&&tau>14&&tau<18&&!RM){cx.fillStyle='#8a8a8a99';for(let k=0;k<12;k++)cx.fillRect(vx0+((k*97+Math.floor(t/80))%Math.max(40,vx1-vx0)),sc.y0-((k*13+Math.floor(t/60))%40)*p/2-4*p,4*p,4*p)}
   }
+  /* evening and night light over the whole village: warm at sunset and sunrise, deep blue at night (only on what is drawn, so the desktop stays as it is) */
+  if(DK>0.01){cx.save();cx.globalCompositeOperation='source-atop';const glow=Math.sin(Math.PI*Math.min(1,DK*1.15));
+    if(glow>0.03){cx.fillStyle=`rgba(255,128,64,${(0.17*glow).toFixed(3)})`;cx.fillRect(0,0,W,H)}
+    cx.fillStyle=`rgba(12,20,56,${(0.5*DK).toFixed(3)})`;cx.fillRect(0,0,W,H);cx.restore()}
+  /* lamp light: a warm pool on the ground and walls next to each lamp (only where something is drawn), then the bright lamp head */
+  if(LAMPX.length){const k=Math.min(1,(DK-0.5)*2);cx.save();cx.globalCompositeOperation='source-atop';
+    for(const x0 of LAMPX){cx.fillStyle=`rgba(255,196,110,${(0.16*k).toFixed(3)})`;cx.fillRect(x0-4*u,sc.y0-9*u,9*u,11*u);cx.fillStyle=`rgba(255,206,120,${(0.14*k).toFixed(3)})`;cx.fillRect(x0-2*u,sc.y0-7*u,5*u,9*u)}
+    cx.restore();for(const x0 of LAMPX){cx.fillStyle=`rgba(255,220,120,${(0.28*k).toFixed(3)})`;cx.fillRect(x0-1.5*u,sc.y0-9*u,4*u,3.5*u);cx.fillStyle='#ffd35a';cx.fillRect(x0-u*0.5,sc.y0-7.5*u,u*2,u*1.5)}}
   if(EDIT){cx.save();cx.setLineDash([4,3]);cx.lineWidth=1;for(const a of HITS)if(a.t==='b'&&a.i!=null&&a.i>0){cx.strokeStyle=dragB&&dragB.i===a.i?'#ffd35a':'rgba(255,255,255,.75)';cx.strokeRect(a.x+.5,a.y+.5,a.w,a.h)}cx.restore();
     if(dragB&&dragB.moved){const a=HITS.find(b=>b.t==='b'&&b.i===dragB.i),k=st.built[dragB.i];if(B[k]){const uu=(a&&a.u)||sc.u,sp=bSprite(k,uu,false,false),bot=(a?a.y+a.h:sc.y0)-Math.max(4,uu*2),lx=Math.round(dragB.x-B[k].w*uu/2);cx.save();cx.globalAlpha=.82;cx.drawImage(sp.c,lx-sp.dx+2*uu-2*uu,bot-sp.dy);cx.restore();cx.font='12px Galmuri11,sans-serif';const pv=DRAGPV;bubble(cx,dragB.x,bot-(B[k].h+2)*uu,B[k].n+(pv&&pv.mode==='swap'&&B[st.built[pv.tgt]]?' ↔ '+B[st.built[pv.tgt]].n:' 여기로'),'#ffd35a')}}
     EDITBTN=null;EDITBTN2=null;}
@@ -4914,6 +4928,7 @@ function setTab(k,user){
 }
 /* what changed in each version, newest first */
 const PATCHES=[
+ ['0.2.0',['밤이 이제 확실히 밤 같아요. 해 지는 시간에 맞춰 마을이 노을빛을 거쳐 서서히 어두워지고, 해 뜰 때도 서서히 밝아져요. 해 뜨고 지는 시간은 계절에 따라 달라져요(여름에는 늦게, 겨울에는 일찍 어두워져요).', '어두워지면 가로등이 켜지고, 불빛이 땅과 옆 건물에만 은은하게 비쳐요. 작업표시줄 모드에서 바탕화면 위로 뿌옇게 보이던 불빛 상자를 없앴어요.', '창 모드의 하늘도 시간에 따라 서서히 어두워지고 밝아져요.']],
  ['0.1.99',['가진 코인이 어디서든 보여요. 현황 첫 화면, 마을 보기 창 맨 위, 상점·시대 지도·비밀 상인·놀러 가기 창, 대장간·재료 창고·동맹 마을·원정 지도, 주민 카드의 선물하기 옆에 지금 가진 코인이 떠요. 코인을 쓰면 바로 숫자가 바뀌어요.', '마을 하늘을 날아다니던 새를 없앴어요.']],
  ['0.1.98',['화면 캡처(Win+Shift+S, 캡처 도구, ShareX 등)를 할 때 마을이 깜빡이거나 잠깐 사라지던 문제를 고쳤어요. 캡처 화면을 전체화면 앱으로 잘못 알고 마을을 숨기던 부분을 바로잡았어요.', '다른 창이 마을을 잠깐 덮었다가 비켜도 마을이 끊기지 않고 바로 그려져요.']],
  ['0.1.97',['새 버전 알림에서 "받으러 가기"를 누르면 릴리스 페이지 대신 설치 파일이 바로 내려받아져요. 받은 파일을 열면 새 버전이 설치되고, 마을은 그대로 남아요.']],
