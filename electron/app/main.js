@@ -17,13 +17,16 @@ function expand(p) {
   return p;
 }
 
+const MODEF = () => path.join(app.getPath('userData'), 'bv-mode.txt');
+function lastMode() { try { return fs.readFileSync(MODEF(), 'utf8').trim() === 'overlay' ? 'overlay' : 'normal'; } catch (e) { return 'normal'; } }
 function createWindow(m) {
   const old = win;
   mode = m;
+  try { fs.writeFileSync(MODEF(), m); } catch (e) { /* not important */ }
   const overlay = m === 'overlay';
   const wa = screen.getPrimaryDisplay().workArea;
   const opts = overlay
-    ? { x: wa.x, y: wa.y + wa.height - 200, width: wa.width, height: 200, frame: false, transparent: true, alwaysOnTop: true,
+    ? { x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
         skipTaskbar: true, resizable: false, hasShadow: false, backgroundColor: '#00000000' }
     : { width: 1080, height: 800, minWidth: 420, minHeight: 200, frame: true, transparent: false, backgroundColor: '#e4e6df', center: true };
   win = new BrowserWindow({
@@ -151,6 +154,6 @@ ipcMain.handle('open', (e, url) => { if (/^https:\/\//.test(url)) shell.openExte
 
 app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
 app.on('before-quit', () => { quitting = true; });
-app.whenReady().then(() => createWindow('normal'));
+app.whenReady().then(() => createWindow(lastMode()));   // open straight in the last mode: no window that pops up and is then replaced
 app.on('window-all-closed', () => { if (!tray) app.quit(); });
 
