@@ -131,7 +131,7 @@
       geo = null;
     },
     setIgnoreMouseEvents: async (ignore) => {
-      ignoring = !!ignore;
+      ignoring = !!ignore && overlay;   // a normal window never lets clicks through
       await win.setIgnoreCursorEvents(ignoring);
       clearTimeout(pollT);
       if (ignoring) pollT = setTimeout(pollCursor, 60);

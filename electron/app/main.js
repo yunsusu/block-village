@@ -117,7 +117,7 @@ ipcMain.handle('win', (e, op, a) => {
     case 'setResizable': win.setResizable(!!a); return null;
     case 'setAlwaysOnTop': win.setAlwaysOnTop(!!a, 'floating'); return null;
     case 'setSkipTaskbar': win.setSkipTaskbar(!!a); return null;
-    case 'setIgnoreCursorEvents': win.setIgnoreMouseEvents(!!a, { forward: true }); return null;
+    case 'setIgnoreCursorEvents': win.setIgnoreMouseEvents(!!a && mode === 'overlay', { forward: true }); return null;   // a normal window never lets clicks through
     case 'setSize': win.setBounds({ width: Math.round(a.width), height: Math.round(a.height) }); return null;
     case 'setPosition': win.setBounds({ x: Math.round(a.x), y: Math.round(a.y) }); return null;
     case 'setBoundsAll': win.setBounds({ x: Math.round(a.x), y: Math.round(a.y), width: Math.round(a.width), height: Math.round(a.height) }); return null;
