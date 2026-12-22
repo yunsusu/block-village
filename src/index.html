@@ -1231,9 +1231,12 @@ function clockTxt(){const c=gClock(),hh=Math.floor(c.h),mm=Math.floor((c.h-hh)*6
 const isNight=()=>{const h=gHour();return h<6||h>=19};
 /* night light: the warm pixels of a building sprite (lit windows, lamps, fires), cut out once per sprite */
 var LITQ=null;
-function spLight(sp){if(sp.lit!==undefined)return sp.lit;let out=null;try{const c=sp.c,g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),A=d.data;let any=false;
-  for(let i=0;i<A.length;i+=4){const r=A[i],gg=A[i+1],b=A[i+2];if(A[i+3]>200&&r>200&&gg>140&&b<140&&r-b>90)any=true;else A[i+3]=0}
-  if(any){out=document.createElement('canvas');out.width=c.width;out.height=c.height;out.getContext('2d').putImageData(d,0,0)}}catch(e){out=null}return sp.lit=out}
+const GLOWK={campfire:1};   // fires that glow by day as well as by night
+function spLight(sp,dayOf,k){if(sp.lit!==undefined)return sp.lit;let out=null;try{const c=sp.c,day=dayOf&&dayOf();
+  if(day&&day.c&&day.c.width===c.width&&day.c.height===c.height&&day!==sp){const d=c.getContext('2d').getImageData(0,0,c.width,c.height),A=d.data,D=day.c.getContext('2d').getImageData(0,0,c.width,c.height).data;let any=false;
+    const fire=!!GLOWK[k];for(let i=0;i<A.length;i+=4){const warm=A[i+3]>200&&A[i]>200&&A[i+1]>140&&A[i+2]<140&&A[i]-A[i+2]>90,chg=Math.abs(A[i]-D[i])+Math.abs(A[i+1]-D[i+1])+Math.abs(A[i+2]-D[i+2])>60;
+      if(warm&&(chg||fire))any=true;else A[i+3]=0}   // warm, and a different colour by day (a window that lights up) or a fire; gold roofs and walls stay dark
+    if(any){out=document.createElement('canvas');out.width=c.width;out.height=c.height;out.getContext('2d').putImageData(d,0,0)}}}catch(e){out=null}return sp.lit=out}
 var NIGHTC=null,NIGHTS=null;
 /* how dark it is now, 0 (day) .. 1 (night): it gets dark slowly around sunset and light slowly around sunrise */
 function sunTimes(){const c=gClock();let doy;if(gameMode())doy=(c.m-1)*30.4+15;else{const d=new Date(),j=new Date(d.getFullYear(),0,1);doy=(d-j)/864e5}
@@ -2383,7 +2386,7 @@ function scene(ctx,w,h,s,o){
     for(let i=0;i<cols;i++){const hh=Math.max(1,Math.round(4+3*Math.sin(i/7+2)));P(0,i,0,1,hh,near)}
     const ends=L.end;for(let i=0;i<cols;i+=9){const a=hsh(i,77);if(a%3===0&&i*u>ends)tree(P,X,i,a,n,SP)}
   }
-  if(BK){const ub=BK.u,yb=y0-3*u;ctx.fillStyle=snowy?'#e8eef2':n?'#2c5434':((TH&&TH.seas)||SEAS)[o.season||'summer'].near;ctx.fillRect(0,yb,w,3*u);for(const it of BK.out){it.u=ub;it.y0=yb;if(it.ghost){ghostLot(ctx,it.x,yb,B[it.k],ub);continue}const sp=bSprite(it.k,ub,n,snowy,it.rp!=null&&it.rp<0.5?it.osty:it.sty,it.va);ctx.drawImage(sp.c,it.x+2*ub-sp.dx,yb-sp.dy);if(n&&LITQ&&ctx===LITQ.ctx)LITQ.push([sp,it.x+2*ub-sp.dx,yb-sp.dy])}}
+  if(BK){const ub=BK.u,yb=y0-3*u;ctx.fillStyle=snowy?'#e8eef2':n?'#2c5434':((TH&&TH.seas)||SEAS)[o.season||'summer'].near;ctx.fillRect(0,yb,w,3*u);for(const it of BK.out){it.u=ub;it.y0=yb;if(it.ghost){ghostLot(ctx,it.x,yb,B[it.k],ub);continue}const sp=bSprite(it.k,ub,n,snowy,it.rp!=null&&it.rp<0.5?it.osty:it.sty,it.va);ctx.drawImage(sp.c,it.x+2*ub-sp.dx,yb-sp.dy);if(n&&LITQ&&ctx===LITQ.ctx)LITQ.push([sp,it.x+2*ub-sp.dx,yb-sp.dy,()=>bSprite(it.k,ub,false,snowy,it.rp!=null&&it.rp<0.5?it.osty:it.sty,it.va),it.k])}}
   const cols=Math.ceil(w/u)+1,GR=((TH&&TH.seas)||SEAS)[o.season||'summer'].grass,GSTY=(s===st&&st.ground&&st.ground!=='grass')?st.ground:(brLevel(s)>=1&&branchOf(s)?BRLOOK[branchOf(s)].g:(s===st?(st.ground||'grass'):'grass'));
   const GTOP=(i,hv)=>GSTY==='sand'?(hv<2?'#e0c890':'#d4b878'):GSTY==='cobble'?((i%2)?'#6a6a6a':hv<3?'#7a7a7a':'#5e5e5e'):GSTY==='tile'?((i%4)===0?'#5ad0e0':hv<2?'#b8bcc0':'#a8acb0'):GSTY==='color'?(hv<3?['#e0457b','#f2c230','#3aa0ff','#3f8a2a','#8a5ad0'][hsh(i,9)%5]:GR[1]):GSTY==='path'?(hv<2?'#b8925e':'#a8824e'):GSTY==='stone'?((i%3)===0?'#7d7d7d':hv<2?'#a8a8a8':'#979797'):GSTY==='flower'&&hv===0?['#e0457b','#f2c230','#ffffff','#8a5ad0'][hsh(i,3)%4]:null;
   // ground: a row of grass blocks (grass hanging over the dirt) on a row of dirt blocks
@@ -2404,7 +2407,7 @@ function scene(ctx,w,h,s,o){
       for(const sx of [-1,b.w])P(it.x,sx,0,1,b.h+1,'#b8945f');for(let yy=3;yy<b.h;yy+=4)P(it.x,-1,yy,b.w+2,1,'#a3824f');
     }else if(it.rp!=null){const old=bSprite(it.k,u,n,snowy,it.osty,it.va),pr=it.rp;ctx.drawImage(old.c,dx,dy);ctx.save();ctx.beginPath();ctx.rect(dx,y0-pr*(b.h+1)*u,sp.c.width,pr*(b.h+1)*u+u);ctx.clip();ctx.drawImage(sp.c,dx,dy);ctx.restore();
       for(const sx of [-1,b.w])P(it.x,sx,0,1,b.h+1,'#b8945f');for(let yy=3;yy<b.h;yy+=4)P(it.x,-1,yy,b.w+2,1,'#a3824f');ctx.fillStyle='#ffd35a';ctx.fillRect(it.x-u,y0-pr*(b.h+1)*u,(b.w+2)*u,Math.max(1,u*.4))}
-    else{ctx.drawImage(sp.c,dx,dy);if(n&&LITQ&&ctx===LITQ.ctx)LITQ.push([sp,dx,dy])}
+    else{ctx.drawImage(sp.c,dx,dy);if(n&&LITQ&&ctx===LITQ.ctx)LITQ.push([sp,dx,dy,()=>bSprite(it.k,u,false,snowy&&!it.job,it.sty,it.va),it.k])}
   }
   {const br=branchOf(s),lv=brLevel(s);L.chim=[];L.ant=[];if(br&&lv){
     const plain=it=>{const b=B[it.k];return b&&!it.job&&!b.deco&&!b.free&&!b.lab&&!b.lm&&!b.friend&&it.k!=='fbridge'&&b.h>=4};
@@ -2789,7 +2792,7 @@ frame.paint=function(t){
 const LEAVE=[],GW={},SNACKN={};
 function frameBody(t){
   const n=isNight(),wx=curWx(),wk=wx.kind;
-  LITQ=[];const DK=darkness();{const dkEl=$('desk'),v=(DK*0.9).toFixed(2);if(dkEl&&dkEl.style.getPropertyValue('--dk')!==v)dkEl.style.setProperty('--dk',v)}
+  LITQ=[];const POSTQ=[];const DK=darkness();{const dkEl=$('desk'),v=(DK*0.9).toFixed(2);if(dkEl&&dkEl.style.getPropertyValue('--dk')!==v)dkEl.style.setProperty('--dk',v)}
   LITQ.ctx=cx;const sc=scene(cx,W,H,st,{u:uIntCur,align:ov?st.opt.ovAlign:'left',night:DK>0.5,hills:!ov,wx:wk,snow:THID==='xmas'?Math.max(0.7,st.snow||0):(st.snow||0),t:RM?0:t,season:season()}),u=sc.u,p=Math.max(1,Math.round(u*0.4));LASTY0=sc.y0;LASTP=p;
   if((st.fest||0)>Date.now())festFx(cx,sc,W,u,t,n);
   const spot=k=>{const o=sc.L.out.find(x=>x.k===k&&!x.job);return o?o.x+B[k].w*u/2:null};
@@ -2812,7 +2815,7 @@ function frameBody(t){
   }
   HITS=[];for(const a of sc.L.back.concat(sc.L.out)){const b=B[a.k];HITS.push({t:'b',k:a.k,i:a.i,job:a.job,gd:a.gd,gid:a.gid,pid:a.pid,x:a.x,y:a.y0-b.h*a.u,w:b.w*a.u,h:b.h*a.u})}
   const LAMPX=[];if(DK>0.5){const L2=sc.L.out;for(let i=0;i<L2.length-1;i++){const a=L2[i],x0=a.x+(B[a.k].w+1.5)*u;cx.fillStyle='#5a432a';cx.fillRect(x0,sc.y0-6*u,u,6*u);LAMPX.push(x0)}}   // street lamps: the light goes on after the dark layer below
-  if(nightNow()&&!RM){cx.fillStyle='#ffffffb0';cx.font='12px Galmuri9,sans-serif';for(const a of sc.L.out.concat(sc.L.back))if(a.k==='house'||a.k==='hut'||a.k==='tent'){const k=Math.floor(t/700+a.x)%3;cx.fillText('z',a.x+B[a.k].w*a.u*0.7+k*3,a.y0-(B[a.k].h+1)*a.u-k*5)}}
+  POSTQ.push(()=>{if(nightNow()&&!RM){cx.fillStyle='#ffffffb0';cx.font='12px Galmuri9,sans-serif';for(const a of sc.L.out.concat(sc.L.back))if(a.k==='house'||a.k==='hut'||a.k==='tent'){const k=Math.floor(t/700+a.x)%3;cx.fillText('z',a.x+B[a.k].w*a.u*0.7+k*3,a.y0-(B[a.k].h+1)*a.u-k*5)}}});
   const xs0=sc.L.out.map(o2=>o2.x),xsA=sc.L.out.concat(sc.L.back||[]).filter(o2=>B[o2.k]),xEnd=xsA.length?Math.max(sc.L.end,...xsA.map(o2=>o2.x+B[o2.k].w*(o2.u||u))):W,wLo=Math.max(6,(xsA.length?Math.min(...xsA.map(o2=>o2.x)):0)-40),wHi=Math.max(wLo+60,Math.min(W-30,xEnd+40));
   layRescale('home',W,sc,wLo,wHi,f=>{for(const w of walkers){w.x=f(w.x);if(w.jx!=null)w.jx=f(w.jx);if(w.wp!=null)w.wp=f(w.wp)}for(const c of cats)c.x=f(c.x)});
   while(walkers.length<st.people.length)walkers.push({x:30+Math.random()*Math.max(60,W*0.5),d:1,s:.3+Math.random()*.3,pause:0});
@@ -2925,8 +2928,8 @@ function frameBody(t){
     else if(say2&&talkLv()>=2&&Math.floor(t/1500+i)%[1,1,30,15,7][talkLv()]===0)bubs.push([w.x+6*p,sy,say2,1]);
     if(job&&((talkLv()>=2&&Math.floor(t/4000+i)%[1,1,6,4,3][talkLv()]===0)||job.t>=job.need-2))bubs.push([w.x+6*p,sc.y0-17*p,job.t<job.need-2?jobLabel(job.it)+(Math.floor(t/600)%2?' ?':''):'!']);
   });
-  try{houseOcc(hs,u,p,sc)}catch(e){}
-  if(!RM&&!nightNow()&&SLEEP.size){cx.fillStyle='#ffffffd0';cx.font='12px Galmuri9,sans-serif';for(const k2 of SLEEP){const a=hs[k2],q=Math.floor(t/700+a.x)%3;cx.fillText('z',a.x+B[a.k].w*a.u*0.7+q*3,a.y0-(B[a.k].h+1)*a.u-q*5)}}
+  POSTQ.push(()=>{try{houseOcc(hs,u,p,sc)}catch(e){}});
+  if(!RM&&!nightNow()&&SLEEP.size)POSTQ.push(()=>{cx.fillStyle='#ffffffd0';cx.font='12px Galmuri9,sans-serif';for(const k2 of SLEEP){const a=hs[k2],q=Math.floor(t/700+a.x)%3;cx.fillText('z',a.x+B[a.k].w*a.u*0.7+q*3,a.y0-(B[a.k].h+1)*a.u-q*5)}})
   (st.hguards||[]).filter(g=>g.until>Date.now()).forEach((g,k)=>{const gw=GW[g.id]||(GW[g.id]={x:k%2?W-60:20,d:1,say:Date.now()+5000});const lo=k%2?W-120:8,hi=k%2?W-24:110;if(!RM){gw.x+=gw.d*0.5;if(gw.x<lo)gw.d=1;if(gw.x>hi)gw.d=-1}GLOOK=Object.assign({_k:'h'+g.id},g.look);person(cx,Math.round(gw.x),sc.y0,p,1100+k,RM?0:1+Math.floor(t/170+k)%2,gw.d,'spear',0,true);GLOOK=null;HITS.push({t:'g',i:k,x:Math.round(gw.x),y:sc.y0-16*p,w:12*p,h:16*p,gn:'경비병 '+g.name+' · '+g.fromName+'에서 지켜 주러 왔어요',gk:'guard',gid:g.id});if(gw.say>Date.now())bubs.push([gw.x+6*p,sc.y0-18*p,'제가 지켜 줄게요!',1])});
   (st.guests||[]).filter(g=>Date.now()-g.t<12*36e5).forEach((g,k)=>{const gw=GW[g.id]||(GW[g.id]={x:20+Math.random()*Math.max(60,W-80),d:Math.random()<.5?1:-1,say:Date.now()+5000});if(!RM){gw.x+=gw.d*0.7;if(gw.x<10)gw.d=1;if(gw.x>W-30)gw.d=-1;if(Math.random()<.003)gw.d*=-1}GLOOK=Object.assign({_k:'g'+g.id},g.look);person(cx,Math.round(gw.x),sc.y0,p,1000+k,RM?0:1+Math.floor(t/170+k)%2,gw.d,'',0,true);GLOOK=null;HITS.push({t:'g',i:k,x:Math.round(gw.x),y:sc.y0-16*p,w:12*p,h:16*p,gn:'손님 '+g.name+' · '+g.fromName+'에서 왔어요',gk:'guest',gid:g.id});if(gw.say>Date.now()||Math.floor(t/2000+k*3)%6===0)bubs.push([gw.x+6*p,sc.y0-18*p,gw.say>Date.now()?'놀러 왔어요!':'손님 '+g.name,1])});
   cx.font='13px Galmuri11,sans-serif';
@@ -2948,8 +2951,9 @@ function frameBody(t){
     sg.globalCompositeOperation='copy';sg.drawImage(c,0,0);
     mg.globalCompositeOperation='copy';mg.drawImage(c,0,0);mg.globalCompositeOperation='multiply';mg.fillStyle=`rgb(${r},${g},${b})`;mg.fillRect(0,0,cw,ch);mg.globalCompositeOperation='destination-in';mg.drawImage(NIGHTS,0,0);
     cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation='copy';cx.drawImage(NIGHTC,0,0);cx.restore();
-    if(DK>0.45&&LITQ&&LITQ.length){cx.save();cx.globalAlpha=Math.min(1,(DK-0.45)*4);for(const [sp,x,y] of LITQ){const l=spLight(sp);if(l)cx.drawImage(l,x,y)}cx.restore()}}
+    if(DK>0.45&&LITQ&&LITQ.length){cx.save();cx.globalAlpha=Math.min(1,(DK-0.45)*4);for(const [sp,x,y,dayOf,k] of LITQ){const l=spLight(sp,dayOf,k);if(l)cx.drawImage(l,x,y)}cx.restore()}}
   LITQ=null;
+  for(const f of POSTQ){try{f()}catch(e){}}
   /* lamp light: a warm pool on the ground and walls next to each lamp (only where something is drawn), then the bright lamp head */
   if(LAMPX.length){const k=Math.min(1,(DK-0.5)*2);cx.save();cx.globalCompositeOperation='source-atop';
     for(const x0 of LAMPX){const cxp=x0+u*0.5,cyp=sc.y0-6.75*u,gr=cx.createRadialGradient(cxp,cyp,u,cxp,cyp,9*u);gr.addColorStop(0,`rgba(255,206,120,${(0.42*k).toFixed(3)})`);gr.addColorStop(1,'rgba(255,206,120,0)');cx.fillStyle=gr;cx.fillRect(cxp-9*u,cyp-9*u,18*u,18*u)}
@@ -4942,6 +4946,7 @@ function setTab(k,user){
 }
 /* what changed in each version, newest first */
 const PATCHES=[
+ ['0.2.2',['밤에 불이 켜지는 곳을 바로잡았어요. 황금 지붕이나 노란 벽처럼 원래 노란 부분은 더 이상 빛나지 않고, 밤에 불이 켜지는 창문과 모닥불만 빛나요. 테마가 달라도 똑같이 맞게 보여요.', '집에 몇 명 들어가 있는지 보여 주는 표시와 잠자는 "z" 표시가 밤에도 어두워지지 않고 또렷하게 보여요.']],
  ['0.2.1',['밤 표현을 바꿨어요. 반투명 파란색을 덮던 방식이 안개처럼 뿌옇게 보여서, 색을 곱해 어둡게 하는 방식으로 바꿨어요. 윤곽과 색이 또렷하게 남아요.', '어두워지면 창문, 모닥불, 가로등처럼 불 켜진 곳만 원래 밝기로 빛나요.', '가로등 불빛이 네모 상자 대신 둥글게 번져요.']],
  ['0.2.0',['밤이 이제 확실히 밤 같아요. 해 지는 시간에 맞춰 마을이 노을빛을 거쳐 서서히 어두워지고, 해 뜰 때도 서서히 밝아져요. 해 뜨고 지는 시간은 계절에 따라 달라져요(여름에는 늦게, 겨울에는 일찍 어두워져요).', '어두워지면 가로등이 켜지고, 불빛이 땅과 옆 건물에만 은은하게 비쳐요. 작업표시줄 모드에서 바탕화면 위로 뿌옇게 보이던 불빛 상자를 없앴어요.', '창 모드의 하늘도 시간에 따라 서서히 어두워지고 밝아져요.']],
  ['0.1.99',['가진 코인이 어디서든 보여요. 현황 첫 화면, 마을 보기 창 맨 위, 상점·시대 지도·비밀 상인·놀러 가기 창, 대장간·재료 창고·동맹 마을·원정 지도, 주민 카드의 선물하기 옆에 지금 가진 코인이 떠요. 코인을 쓰면 바로 숫자가 바뀌어요.', '마을 하늘을 날아다니던 새를 없앴어요.']],
