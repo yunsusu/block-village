@@ -88,7 +88,7 @@ header p{margin:8px 0 0;max-width:62ch;color:var(--mut)}
     <div style="--c:var(--stone)"><b id="sTech">0 / 17</b><span>발견한 기술</span></div>
     <div style="--c:var(--grass)"><b id="sFiles">0</b><span>연구한 파일</span></div>
   </div>
-  <div id="hud" class="hit sty-tab ra"><span class="grip" id="hudGrip" role="button" tabindex="0" title="끌어서 옮기기 (방향키로도 옮겨요)" aria-label="조절 막대 옮기기"></span><span id="hudChip" title="지금 날씨"><i class="hic" data-i="clear"></i><b id="hudTmp"></b><span id="hudPpl"></span></span><button id="hudUpd" hidden title="새 버전 받으러 가기"><i class="hic" data-i="up"></i><span class="hl">새 버전!</span></button><button id="hudOpen" title="마을 보기"><i class="hic" data-i="home"></i><span class="hl">마을 보기</span></button><div id="hudBox"><span id="hudTxt"></span><span class="hsz"><span class="hm">마을 크기</span><button id="hudMinus" class="alt" aria-label="마을 작게" title="마을 작게"><i class="hic" data-i="minus"></i><span class="hl">−</span></button><button id="hudPlus" class="alt" aria-label="마을 크게" title="마을 크게"><i class="hic" data-i="plus"></i><span class="hl">+</span></button></span><button id="hudWin" class="alt" title="창으로 보기"><i class="hic" data-i="win"></i><span class="hl">창으로</span><span class="hm">창으로 보기</span></button><button id="hudHide" class="alt" title="마을 전체를 잠시 숨겨요. 트레이 아이콘으로 다시 띄워요."><i class="hic" data-i="eye"></i><span class="hl">마을 숨기기</span><span class="hm">마을 숨기기</span></button><button id="hudClose" class="alt" aria-label="조절 막대 접기" title="막대 접기"><i class="hic" data-i="x"></i><span class="hl">×</span><span class="hm">막대 접기</span></button></div><button id="hudMore" class="alt" aria-label="메뉴 열기" aria-expanded="false" title="메뉴"><i class="hic" data-i="down"></i></button></div>
+  <div id="hud" class="hit sty-tab ra"><span class="grip" id="hudGrip" role="button" tabindex="0" title="끌어서 옮기기 (방향키로도 옮겨요)" aria-label="조절 막대 옮기기"></span><span id="hudChip" title="지금 날씨"><i class="hic" data-i="clear"></i><b id="hudTmp"></b><span id="hudPpl"></span><span id="hudClk" title="마을 시간" hidden></span></span><button id="hudUpd" hidden title="새 버전 받으러 가기"><i class="hic" data-i="up"></i><span class="hl">새 버전!</span></button><button id="hudOpen" title="마을 보기"><i class="hic" data-i="home"></i><span class="hl">마을 보기</span></button><div id="hudBox"><span id="hudTxt"></span><span class="hsz"><span class="hm">마을 크기</span><button id="hudMinus" class="alt" aria-label="마을 작게" title="마을 작게"><i class="hic" data-i="minus"></i><span class="hl">−</span></button><button id="hudPlus" class="alt" aria-label="마을 크게" title="마을 크게"><i class="hic" data-i="plus"></i><span class="hl">+</span></button></span><button id="hudWin" class="alt" title="창으로 보기"><i class="hic" data-i="win"></i><span class="hl">창으로</span><span class="hm">창으로 보기</span></button><button id="hudHide" class="alt" title="마을 전체를 잠시 숨겨요. 트레이 아이콘으로 다시 띄워요."><i class="hic" data-i="eye"></i><span class="hl">마을 숨기기</span><span class="hm">마을 숨기기</span></button><button id="hudClose" class="alt" aria-label="조절 막대 접기" title="막대 접기"><i class="hic" data-i="x"></i><span class="hl">×</span><span class="hm">막대 접기</span></button></div><button id="hudMore" class="alt" aria-label="메뉴 열기" aria-expanded="false" title="메뉴"><i class="hic" data-i="down"></i></button></div>
   <button id="hudMini" class="hit" aria-label="조절 막대 펼치기" title="조절 막대 펼치기" hidden></button>
 </section>
 
@@ -444,6 +444,9 @@ main>*,.nav,header,#villageTop .stats{zoom:var(--uiz,1)}
 .ov #hud.sty-icon:not(.exp) :is(#hudOpen,#hudBox){display:none}
 .ov #hud.sty-icon:not(.exp) #hudChip{border:0}
 #hudPpl{display:none}
+#hudClk{margin-left:6px;padding-left:6px;border-left:2px solid #0002;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+#hudClk[hidden]{display:none}
+.ov #hud.sty-icon:not(.exp) #hudClk{display:none}
 /* dock */
 .ov #hud.sty-dock{flex-direction:column;width:auto;bottom:6px;padding:2px 3px}
 .ov #hud.sty-dock .grip{order:-2;width:26px;height:8px;align-self:center;margin:1px 0 1px;border:0;background-size:4px 4px}
@@ -1231,6 +1234,11 @@ function gClock(){const L=TMODE[st.opt.tmode||'real'];if(!L){const d=new Date();
 const gHour=()=>gClock().h;
 function clockTxt(){const c=gClock(),hh=Math.floor(c.h),mm=Math.floor((c.h-hh)*60),s=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');if(gameMode()&&st.gd0==null)st.gd0=c.day;return gameMode()?`${c.day-st.gd0+1}일째 ${s}`:s}
 const isNight=()=>{const h=gHour();return h<6||h>=19};
+const SUNPX=['..yyyy..','.yYYYYy.','yYYYYYYy','yYYYYYYy','yYYYYYYy','yYYYYYYy','.yYYYYy.','..yyyy..'],MOONPX=['..www...','.wWw....','wWW.....','wWW.....','wWW.....','wWW.....','.wWw....','..www...'];
+/* the time of day for the bar: "저녁 5:30"; not shown when a day lasts 20 minutes (the clock would race) */
+function dayWord(h){const T=sunTimes(),k=h<4.5?6:h<T.rise?0:h<11?1:h<14?2:h<T.set-0.4?3:h<T.set+1.2?4:5,en=typeof LANG!=='undefined'&&LANG==='en';return (en?['Dawn','Morning','Midday','Afternoon','Evening','Night','Night']:['새벽','아침','낮','오후','저녁','밤','밤'])[k]}
+function hudClockTxt(){const h=gHour(),hh=Math.floor(h),mm=String(Math.floor((h-hh)*60)).padStart(2,'0');return dayWord(h)+' '+(((hh+11)%12)+1)+':'+mm}
+function hudClock(){const e=$('hudClk');if(!e)return;const on=(st.opt.tmode||'real')!=='m20';if(e.hidden!==!on)e.hidden=!on;if(!on)return;const t=hudClockTxt();if(e.textContent!==t)e.textContent=t}
 /* night light: the warm pixels of a building sprite (lit windows, lamps, fires), cut out once per sprite */
 var LITQ=null;
 const GLOWK={campfire:1};   // fires that glow by day as well as by night
@@ -2380,7 +2388,6 @@ function scene(ctx,w,h,s,o){
   if(o.hills){
     const ou=o.u;
     if(n&&(wk==='clear'))for(let i=0;i<46;i++){const a=hsh(i,7);ctx.fillStyle='#ffffffcc';ctx.fillRect(a%w,(a>>8)%(h*0.5),2,2)}
-    if(wk==='clear'||wk==='cloudy'){const sx=w*0.86,sy=h*0.18;ctx.fillStyle=n?'#e8e8f0':'#ffe36a';ctx.fillRect(sx,sy,ou*6,ou*6);if(!n){ctx.fillStyle='#fff3a8';ctx.fillRect(sx+ou,sy+ou,ou*4,ou*4)}}
     const cl=wk==='clear'?3:wk==='cloudy'||wk==='fog'?8:10,cc=n?'#ffffff22':wk==='clear'?'#ffffff':wk==='cloudy'?'#e6ebef':'#8a939c';
     for(let i=0;i<cl;i++){const a=hsh(i,31),x0=((a%1000)/1000*w+(o.t||0)*0.004*(1+i%3))%(w+200)-100,y1=8+(a>>10)%Math.max(10,h*0.35),cw=10+(a%9);ctx.fillStyle=cc;ctx.fillRect(x0,y1,cw*ou,2*ou);ctx.fillRect(x0+2*ou,y1-ou,(cw-4)*ou,ou)}
     const cols=Math.ceil(w/u)+2,SP=((TH&&TH.seas)||SEAS)[o.season||'summer'],far=n?'#22412a':snowy?'#c9d6d0':SP.far,near=n?'#2c5434':snowy?'#dde6e2':SP.near;
@@ -2955,6 +2962,12 @@ function frameBody(t){
     cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation='copy';cx.drawImage(NIGHTC,0,0);cx.restore();
     if(DK>0.45&&LITQ&&LITQ.length){cx.save();cx.globalAlpha=Math.min(1,(DK-0.45)*4);for(const [sp,x,y,dayOf,k] of LITQ){const l=spLight(sp,dayOf,k);if(l)cx.drawImage(l,x,y)}cx.restore()}}
   LITQ=null;
+  if(!RM&&(wk==='clear'||wk==='cloudy')){try{const T=sunTimes(),R0=T.rise,Z0=T.set+0.25,hN=gHour(),day=hN>=R0&&hN<Z0;let f;if(day)f=(hN-R0)/(Z0-R0);else{const hh=hN<R0?hN+24:hN;f=(hh-Z0)/(R0+24-Z0)}
+    const s=Math.max(2,Math.round(u)),sz=8*s,x=Math.round(16+f*(W-32-sz)),top=Math.max(4,sc.y0-(24+18*Math.sin(Math.PI*f))*u),y=Math.round(Math.max(4,top));
+    const low=day&&(f<0.12||f>0.88),rows=day?SUNPX:MOONPX,pal=day?(low?{y:'#e8743a',Y:'#ffa04a'}:{y:'#f2a630',Y:'#ffd35a'}):{w:'#c9d2e6',W:'#f4f6ff'};
+    cx.save();cx.globalCompositeOperation='destination-over';
+    if(!day&&ov&&DK>0.6&&wk==='clear'){cx.fillStyle='#ffffffaa';for(let i=0;i<7;i++){const a=hsh(i,57);cx.fillRect(Math.round((a%1000)/1000*W),Math.round(Math.max(4,sc.y0-(30+(a>>10)%30)*u)),2,2)}}
+    rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(pal[c]){cx.fillStyle=pal[c];cx.fillRect(x+i*s,y+j*s,s,s)}}));cx.restore()}catch(e){}}
   for(const f of POSTQ){try{f()}catch(e){}}
   /* lamp light: a warm pool on the ground and walls next to each lamp (only where something is drawn), then the bright lamp head */
   if(LAMPX.length){const k=Math.min(1,(DK-0.5)*2);cx.save();cx.globalCompositeOperation='source-atop';
@@ -3030,7 +3043,7 @@ function renderAll(){
   $('wxNow').textContent=(wx.preview?'미리보기: ':'')+wn;
   $('wxSub').textContent=(wx.preview?'실제 날씨가 아니라 미리보기예요. ':st.wx.at?(st.wx.place||st.wx.city)+' · '+hm(st.wx.at)+' 기준. ':'아직 실제 날씨와 연결되지 않았어요. ')+'연구 ×'+WXF[wx.kind].r+' · 공사 ×'+WXF[wx.kind].b+((st.snow||0)>0.05?' · 쌓인 눈 '+Math.round(st.snow*100)+'%':'');
   $('wxPrev').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.k||null)===(st.preview||null)));
-  hudWx();$('hudTxt').textContent=(gameMode()?clockTxt()+' · ':'')+wn+' · '+era+' · 주민 '+st.people.length+(st.queue.length?' · 연구 대기 '+st.queue.length:'');
+  hudWx();$('hudTxt').textContent=((st.opt.tmode||'real')!=='m20'?hudClockTxt()+' · ':'')+wn+' · '+era+' · 주민 '+st.people.length+(st.queue.length?' · 연구 대기 '+st.queue.length:'');
   $('title').textContent=st.name||'블록 마을';
   $('lab').innerHTML=(st.lab.length?st.lab.map(j=>`<div class="job"><div class="top"><span class="who">${esc(j.who)}</span><span>${Math.max(0,Math.ceil(j.need-j.t))}초 남음</span></div><div class="f">${esc(mask(j.it.name))}</div><div class="bar"><i style="width:${Math.round(j.t/j.need*100)}%"></i></div></div>`).join(''):`<p class="empty">${st.dayKP>=CAP_DAY?`오늘 연구는 다 했어요 (지식 ${CAP_DAY}/${CAP_DAY}). 지금 버리는 파일은 코인으로 바뀌고, 내일 0시부터 다시 연구해요.${st.coinDay?` 오늘 코인 +${st.coinDay}`:''}`:'연구할 파일을 기다리는 중이에요.'}</p>`)
     +(st.queue.length?`<div class="q">대기 ${st.queue.length}개 ${st.queue.slice(0,8).map(q=>`<span>${esc(mask(q.name))}</span>`).join('')}</div>`:'');
@@ -4884,6 +4897,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest||!e.target.clos
   let v='';try{v=window.BV_VERSION?await window.BV_VERSION():''}catch(_){}
   const txt='블록 마을 '+(v||'')+' 오류 기록\n'+L.map(x=>`[${x.t}] ${x.m}\n${x.f}\n${x.s}`).join('\n\n');
   try{await navigator.clipboard.writeText(txt);if(m)m.textContent=`오류 기록 ${L.length}개를 복사했어요. 대화창에 붙여 넣어 주세요.`}catch(_){const ta=$('bkIn');if(ta){ta.value=txt;ta.closest('details')&&(ta.closest('details').open=true);ta.select()}if(m)m.textContent='복사가 막혀서 아래 칸에 오류 기록을 넣어 뒀어요. 전체 선택해서 복사해 주세요.'}});
+setInterval(()=>{try{hudClock()}catch(e){}},2000);setTimeout(()=>{try{hudClock()}catch(e){}},300);
 function openGroup(id){const g=TGRP.find(x=>x[0]===id);if(!g)return;let k=GLAST[id];if(!k||!tabOn(k))k=g[1].find(tabOn);if(k)setTab(k,true)}
 {
   const main=$('main'),bar=document.createElement('div');
@@ -4953,6 +4967,7 @@ function setTab(k,user){
 }
 /* what changed in each version, newest first */
 const PATCHES=[
+ ['0.2.4',['작은 도트 해가 해 뜰 때 왼쪽에서 떠서 하늘을 건너 해 질 때 오른쪽으로 내려가요. 밤에는 달이 같은 길을 지나가요. 맑거나 구름 조금일 때 보이고, 비나 눈이 오면 숨어요.', '마을 보기 막대에 지금 시간대가 보여요(예: 저녁 5:30). "20분 = 하루"로 설정했을 때는 시계가 너무 빨리 돌아서 보이지 않아요.']],
  ['0.2.3',['0.2.2에서 주민이 낮잠을 자는 동안 "Uncaught TypeError: POSTQ.push(...) is not a function" 오류가 계속 뜨던 문제를 고쳤어요.', '오류가 나면 기록이 남아요. 오류 창을 닫아도 설정 > "더 보기: 시간 흐름, 알림, 백업" 안의 "최근 오류 기록 복사"로 다시 볼 수 있어요.']],
  ['0.2.2',['밤에 불이 켜지는 곳을 바로잡았어요. 황금 지붕이나 노란 벽처럼 원래 노란 부분은 더 이상 빛나지 않고, 밤에 불이 켜지는 창문과 모닥불만 빛나요. 테마가 달라도 똑같이 맞게 보여요.', '집에 몇 명 들어가 있는지 보여 주는 표시와 잠자는 "z" 표시가 밤에도 어두워지지 않고 또렷하게 보여요.']],
  ['0.2.1',['밤 표현을 바꿨어요. 반투명 파란색을 덮던 방식이 안개처럼 뿌옇게 보여서, 색을 곱해 어둡게 하는 방식으로 바꿨어요. 윤곽과 색이 또렷하게 남아요.', '어두워지면 창문, 모닥불, 가로등처럼 불 켜진 곳만 원래 밝기로 빛나요.', '가로등 불빛이 네모 상자 대신 둥글게 번져요.']],
