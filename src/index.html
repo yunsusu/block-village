@@ -2964,7 +2964,7 @@ function frameBody(t){
   LITQ=null;
   if(!RM&&(wk==='clear'||wk==='cloudy')){try{const T=sunTimes(),R0=T.rise,Z0=T.set+0.25,hN=gHour(),day=hN>=R0&&hN<Z0;let f;if(day)f=(hN-R0)/(Z0-R0);else{const hh=hN<R0?hN+24:hN;f=(hh-Z0)/(R0+24-Z0)}
     /* a parabola that fits the space above the ground: rises from behind the village, highest at noon (or midnight for the moon), sets on the right */
-    const room=Math.max(24,sc.y0-4),s=Math.max(3,Math.min(4,Math.round(u*1.4),Math.floor(room*0.4/8))),sz=8*s,x=Math.round(8+f*(W-16-sz)),arc=Math.sqrt(Math.max(0,1-(2*f-1)*(2*f-1))),rise=Math.min(room-sz-4,room*0.72),y=Math.round(sc.y0-sz*0.4-arc*rise);   // a wide, low arch: up from the left edge of the village, flat over the middle, down at the right
+    const room=Math.max(24,sc.y0-4),s=Math.max(3,Math.min(4,Math.round(u*1.4),Math.floor(room*0.4/8))),sz=8*s,x=Math.round(8+f*(W-16-sz)),arc=Math.sqrt(Math.max(0,1-(2*f-1)*(2*f-1))),rise=Math.min(room-sz-4,room*0.55,Math.max(60,36*u)),y=Math.round(sc.y0-sz*0.4-arc*rise);   // a wide, low arch: up from the left edge of the village, flat over the middle, down at the right
     const low=day&&(f<0.12||f>0.88),rows=day?SUNPX:MOONPX,pal=day?(low?{y:'#e8743a',Y:'#ffa04a'}:{y:'#f2a630',Y:'#ffd35a'}):{w:'#c9d2e6',W:'#f4f6ff'};
     cx.save();cx.globalCompositeOperation='destination-over';
     if(!day&&ov&&DK>0.6&&wk==='clear'){cx.fillStyle='#ffffffaa';for(let i=0;i<7;i++){const a=hsh(i,57);cx.fillRect(Math.round((a%1000)/1000*W),Math.round(Math.max(4,sc.y0-(30+(a>>10)%30)*u)),2,2)}}
@@ -4968,6 +4968,7 @@ function setTab(k,user){
 }
 /* what changed in each version, newest first */
 const PATCHES=[
+ ['0.2.9',['해와 달이 너무 높이 올라가지 않아요. 마을 위 절반쯤까지만 둥글게 떠올랐다가 내려가서, 화면 맨 위로 붙지 않아요.']],
  ['0.2.8',['해와 달이 지나가는 길을 다시 둥근 아치로 되돌리고 조금 더 높였어요. 눌린 느낌 없이 부드럽게 떠올랐다가 내려가요.']],
  ['0.2.7',['해와 달이 지나가는 아치가 더 넓어졌어요. 양 끝에서 빨리 떠오르고, 하늘 대부분을 같은 높이로 지나가요.']],
  ['0.2.6',['해와 달이 조금 작아졌고, 너무 높이 올라가지 않아요. 마을 왼쪽에서 떠올라 가운데에서는 낮고 평평하게 지나가다가 오른쪽으로 내려가는 완만한 아치를 그려요.']],
