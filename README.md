@@ -1,135 +1,81 @@
-# 블록 마을 (블록 마을 Windows 앱)
+# 블록 마을
 
-저장소: <https://github.com/yunsusu/block-village> · 만든 사람: yunsusu
+**내 컴퓨터에서 나와 함께 살아가는 작은 마을**
 
-작업표시줄 위에 사는 블록 마을이에요. 휴지통에 버린 파일을 주민들이 하나씩 가져가 연구하고, 기술을 발견하고, 알아서 마을을 지어요. 실제 날씨를 따라 비와 눈이 내리고, 다른 사람이 키운 마을을 갤러리에서 구경하고 응원할 수 있어요.
+블록 마을은 Windows 작업표시줄 바로 위에 사는 작은 도트 마을이에요. 휴지통에 파일을 버리면 주민들이 하나씩 주워 가서 연구하고, 그렇게 쌓인 지식으로 새 기술을 발견하고 마을을 스스로 넓혀 가요. 일하는 동안 화면 아래에서 조용히 자라는 마을을 가끔 들여다보면 돼요.
 
-이 폴더를 GitHub에 올리면 GitHub가 Windows 설치 파일(`.exe`)을 자동으로 만들어 줘요. 아래 순서대로 한 번만 설정하면 돼요.
+![작업표시줄 위의 블록 마을, 낮과 밤](docs/screenshot.png)
 
----
+## 다운로드
 
-## 1. Supabase 만들기 (갤러리용, 무료)
+**[BlockVillage-setup.exe 받기](https://github.com/yunsusu/block-village/releases/latest/download/BlockVillage-setup.exe)** (Windows 10·11, 64비트)
 
-갤러리 없이 혼자 쓰는 앱만 먼저 만들고 싶다면 이 단계는 건너뛰어도 돼요.
+누르면 최신 버전 설치 파일이 바로 받아져요. 지난 버전과 바뀐 내용은 [릴리스](https://github.com/yunsusu/block-village/releases) 페이지에서 볼 수 있어요.
 
-1. <https://supabase.com> 에 가입하고 **New project** 를 만들어요. 지역은 `Northeast Asia (Seoul)` 을 고르면 빨라요.
-2. 왼쪽 메뉴 **SQL Editor** 를 열고, 이 폴더의 `supabase/schema.sql` 내용을 통째로 붙여넣은 뒤 **Run** 을 눌러요.
-   - 이미 예전에 실행했다면, 놀러가기 기능용으로 `supabase/visits.sql` 만 한 번 더 실행하면 돼요.
-   - 패치 내역 탭용으로 `supabase/patch_notes.sql` 도 한 번 실행해요. 새 버전을 낼 때는 Table Editor의 `patch_notes` 표에 한 줄 추가하면 앱에 바로 보여요(version: `0.1.48`, body: 한 줄에 한 항목, visible: 체크).
-   - 패치 내역은 세 곳에서 모여요: 앱에 들어 있는 기본 목록 < 깃허브 릴리스 설명 < `patch_notes` 표. 그래서 릴리스할 때 **설명란에 한 줄에 하나씩** 적기만 해도 앱 패치 내역에 떠요. 표에 같은 버전이 있으면 표 내용이 이기고, 표에서 visible 체크를 빼면 그 버전은 어디서 왔든 숨겨요.
+> **"Windows의 PC 보호" 창이 뜨면** **추가 정보 → 실행**을 눌러 주세요. 코드 서명을 하지 않은 개인 프로젝트라서 뜨는 안내예요.
 
-> **테스트판(exe, Electron)과 본판(Tauri)의 차이**: 테스트판은 작업표시줄 자동 숨기기를 마우스 위치로만 짐작하고(본판은 윈도우에 직접 물어봐요), 새 버전 알림·자동 업데이트가 없어요. 작업표시줄 관련 확인은 본판으로 해 주세요.
-3. **Authentication → Sign In / Providers** 에서 **Allow anonymous sign-ins** 를 켜요. 설치한 앱마다 익명 아이디가 하나씩 생기고, 그 아이디로 자기 마을만 고칠 수 있어요.
-4. 주소와 공개 키를 복사해 둬요. 프로젝트 화면 위쪽의 **Connect** 버튼을 누르면 둘 다 보여요. 주소창 끝에 `?showConnect=true` 를 붙여도 열려요.
-   - `Project URL` (예: `https://abcd1234.supabase.co`). 주소창의 `dashboard/project/abcd1234` 에서 뒤의 글자로 직접 만들어도 돼요.
-   - 공개 키: `sb_publishable_...` (새 방식) 또는 `anon` `public` 키 `eyJ...` (예전 방식). 둘 다 **Settings → API Keys** 에 있어요. "Create new API keys" 버튼만 보이면 눌러서 만들면 돼요.
+## 이런 게임이에요
 
-공개 키는 앱 안에 들어가는 키라서 남이 봐도 괜찮아요. 데이터는 `schema.sql` 의 규칙이 지켜요. 누구나 읽을 수 있고, 자기 줄만 만들고 고치고 지울 수 있어요. 반대로 `service_role` 키와 `sb_secret_...` 키는 절대 어디에도 넣지 마세요.
+- **휴지통이 연구 재료예요.** 평소처럼 파일을 지우면, 주민이 그 파일의 종류(문서·사진·음악·코드 등)를 보고 해당 분야의 지식을 쌓아요. 정리를 많이 할수록 마을이 빨리 자라요.
+- **마을이 알아서 커져요.** 주민들이 집을 짓고, 밭을 갈고, 기술을 발견해요. 연구한 분야에 따라 학문 도시, 예술 도시, 기계 도시처럼 마을의 모습이 달라져요.
+- **실제 시간과 날씨를 따라가요.** 해와 달이 하늘을 건너가고, 해가 지면 마을이 서서히 어두워지면서 창문에 불이 켜져요. 사는 동네의 실제 날씨에 맞춰 비와 눈도 내려요.
+- **주민 한 명 한 명이 살아 있어요.** 이름과 직업, 성격이 있고, 친구가 되거나 결혼하고, 부탁을 하기도 해요. 주민을 눌러 보거나 들어서 옮길 수도 있어요.
+- **하고 싶을 때만 하는 콘텐츠**: 상점과 뽑기, 마을 꾸미기, 동물 키우기, 원정과 전투, 도전 과제, 다른 사람의 마을 구경하기와 응원하기가 있어요. 안 해도 마을은 잘 자라요.
+- **방해하지 않아요.** 마을의 빈 곳은 클릭이 뒤로 통과해서 바탕화면 아이콘이나 다른 창을 그대로 쓸 수 있어요. 전체 화면 게임이나 영상을 켜면 알아서 숨어요.
 
-> 이 저장소의 `src/config.js` 에는 이미 테스트용 Supabase 주소와 공개 키가 들어 있어요. GitHub Secrets를 넣으면 빌드할 때 그 값으로 바뀌고, 넣지 않으면 이 파일 그대로 빌드돼요.
+## 쓰는 법
 
-## 2. GitHub에 올리기
+1. 설치하고 실행하면 마을 창이 열려요. 처음 실행한 뒤에 버리는 파일부터 연구 재료가 돼요. 그 전에 휴지통에 있던 파일은 건드리지 않아요.
+2. **작업표시줄 위에 띄우기**를 누르면 마을이 작업표시줄 바로 위의 투명한 띠가 돼요. 마을 오른쪽의 **마을 보기** 막대를 누르면 자세한 화면이 열려요.
+3. **설정**에서 다음을 정할 수 있어요.
+   - 날씨를 가져올 동네
+   - 컴퓨터를 켤 때 같이 켜기
+   - 시간 흐름: 현실 시간 / 1시간 = 하루 / 20분 = 하루
+   - 마을 크기, 위치, 알림, 언어(한국어·English)
+4. 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **블록 마을 끝내기**를 눌러요.
 
-1. GitHub에서 새 저장소를 만들어요. 이름은 예를 들어 `block-village` 로 해요.
-2. 이 폴더의 모든 파일을 올려요. 웹에서 **Add file → Upload files** 로 끌어다 놓아도 되고, git을 쓰셔도 돼요. `.github` 폴더도 꼭 함께 올려야 해요.
-3. 저장소의 **Settings → Secrets and variables → Actions → New repository secret** 에서 두 개를 추가해요.
-   - `SUPABASE_URL` : 1단계에서 복사한 Project URL
-   - `SUPABASE_ANON_KEY` : 1단계에서 복사한 공개 키 (`sb_publishable_...` 또는 `eyJ...`)
+새 버전이 나오면 앱이 알려 주고, **받으러 가기**를 누르면 설치 파일이 바로 받아져요. 새로 설치해도 마을은 그대로 남아요.
 
-   비밀값을 넣어 두면 빌드할 때 `src/config.js` 가 자동으로 채워져요. 넣지 않으면 갤러리 없이 빌드돼요.
+## 개인정보와 안전
 
-## 3. 설치 파일 만들기
+- **파일을 열거나 지우지 않아요.** 휴지통에 남는 기록(원래 이름, 크기, 지운 시각)만 읽어요. 파일 내용은 보지 않고, 휴지통을 비우거나 파일을 바꾸지도 않아요.
+- **파일 이름은 컴퓨터 밖으로 나가지 않아요.**
+- 앱이 직접 쓰는 파일은 마을 저장 파일 `%USERPROFILE%\.block-village.json` 하나예요.
+- 인터넷으로 보내는 정보는 이게 전부예요.
+  - 날씨 서비스([Open-Meteo](https://open-meteo.com)): 설정한 동네 이름과 좌표
+  - 마을 갤러리: **공개하기**를 눌렀을 때만, 마을 모습·시대·주민 수·연구한 파일 수와 용량
+  - 새 버전 확인: GitHub 릴리스 정보 조회
 
-**바로 받아 보고 싶을 때**
-**Actions** 탭 → **build-windows** → **Run workflow** 를 눌러요. 10~15분쯤 걸려요. 끝나면 그 실행 화면 아래 **Artifacts** 에서 `BlockVillage-setup` 을 내려받아요.
+## 자주 묻는 질문
 
-**사람들에게 배포할 때**
-저장소 오른쪽 **Releases → Draft a new release** 에서 태그 칸에 새 태그(예: `v0.1.1`, 이름은 자유)를 적고 **Create new tag on publish** 를 고른 뒤 **Publish release** 를 눌러요. 릴리스가 공개되는 순간 빌드가 시작되고, 10~15분 뒤 그 릴리스에 설치 파일이 붙어요. (태그만 올리고 릴리스를 만들지 않으면 빌드되지 않아요.)
+**바이러스 경고가 떠요.**
+코드 서명이 없는 새 프로그램이라 Windows가 조심하라고 알려 주는 거예요. 이 저장소의 코드가 GitHub Actions에서 그대로 빌드되어 릴리스에 올라가요.
 
-설치 파일은 두 개가 붙어요. 버전이 들어간 `블록 마을_0.1.0_x64-setup.exe` 와, 이름이 고정된 복사본 `BlockVillage-setup.exe` 예요. 고정된 쪽 덕분에 아래 링크는 **누르면 바로 최신 exe가 받아지고**, 새 버전을 내도 바뀌지 않아요. 로그인도 필요 없어요. 사람들에게는 이 링크 하나만 주면 돼요.
+**마을이 안 보여요.**
+트레이 아이콘을 눌러 다시 띄울 수 있어요. 전체 화면 앱이 켜져 있으면 잠시 숨어 있다가, 그 앱을 끄면 다시 나타나요.
 
-```
-https://github.com/yunsusu/block-village/releases/latest/download/BlockVillage-setup.exe
-```
+**마을을 옮기거나 백업하고 싶어요.**
+설정 → 더 보기의 백업 기능으로 마을을 파일로 내보내고, 다른 컴퓨터에서 불러올 수 있어요.
 
-(Actions 화면의 **Artifacts** 는 저장소 주인 확인용이에요. 로그인이 필요하고 zip으로 받아져서 남에게 주기에는 맞지 않아요.)
+**오류 창이 떴어요.**
+설정 → 더 보기 → **최근 오류 기록 복사**를 눌러, [Issues](https://github.com/yunsusu/block-village/issues)에 붙여 넣어 주세요.
 
-새 버전을 낼 때는 `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `package.json`, `electron/package.json`, `electron/app/package.json` 다섯 곳의 `version` 을 올리고 새 태그를 붙여요. 다섯 곳이 다르면 Windows 앱(zip) 빌드가 멈춰요.
+## 직접 빌드하기
 
-
-## 3-0. Windows 앱(zip, Electron) 만들기
-
-설치 없이 압축만 풀어 쓰는 `BlockVillage-win64.zip` 도 같은 방식으로 만들어져요. 소스는 `electron/` 폴더예요.
-
-- 릴리스를 Publish하면 **build-electron** 이 zip을 만들어 같은 릴리스에 붙여요. Actions 탭에서 직접 실행하면 **Artifacts** 에 `BlockVillage-win64` 로 올라가요.
-- 게임 화면은 `src/` 를 그대로 써요. 빌드할 때 설치 안내 한 줄만 zip용 문장으로 바꿔요.
-- Electron 버전은 `electron/package.json` 에 고정돼 있어요(지금 33.2.1).
-- 내 컴퓨터에서 만들 때: `cd electron` → `npm ci` → `npm run build` → `electron/out/BlockVillage-win64.zip`. Windows가 아닌 곳에서는 `npm_config_platform=win32 npm_config_arch=x64 npm ci` 로 받아요.
-- `electron/app/package.json` 의 `name` 과 `productName` 은 바꾸지 마세요. 바꾸면 Windows가 마을 기록을 다른 폴더에서 찾을 수 있어요.
-
-## 3-1. 웹 버전 올리기 (GitHub Pages, 선택)
-
-같은 게임을 웹사이트로도 열 수 있어요. 웹 버전과 exe 앱이 **같은 Supabase 갤러리**를 써서, 어디서 등록하든 서로의 마을이 보여요. 웹에서는 휴지통 감시 대신 파일을 끌어다 놓아 체험하고, 다운로드 메뉴에 설치 파일 받기 버튼이 나와요.
-
-1. 저장소 **Settings → Pages** 에서 **Source** 를 **GitHub Actions** 로 바꿔요. 저장소가 공개(Public)여야 무료로 쓸 수 있어요.
-2. **Actions → pages → Run workflow** 를 눌러요. 그다음부터는 `src/` 를 고쳐 올릴 때마다 자동으로 다시 올라가요.
-3. 1~2분 뒤 `https://<GitHub 아이디>.github.io/<저장소 이름>/` 에서 열려요. 이 저장소라면 <https://yunsusu.github.io/block-village/> 예요.
-
-## 4. 설치하고 쓰기
-
-1. `블록 마을_0.1.0_x64-setup.exe` 를 실행해요.
-   - "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 눌러요. 코드 서명이 없는 앱이라서 뜨는 안내예요.
-2. 앱을 열면 휴지통 감시가 바로 켜져요. 그때 이미 휴지통에 있던 파일은 건너뛰고, 그 뒤로 버리는 파일부터 연구해요.
-3. **데스크탑 연결 → 작업표시줄 위로 올리기** 를 누르면 마을이 투명한 띠가 되어 작업표시줄 바로 위에 떠요.
-   - 빈 곳은 클릭이 뒤로 통과해요. 주민, 건물, 오른쪽 아래 버튼만 눌려요.
-   - 창을 닫아도 시스템 트레이에 남아 있어요. 완전히 끄려면 트레이 아이콘 → **블록 마을 끝내기** 를 눌러요.
-4. **날씨** 칸에 동네 이름을 적고, **설정 → 윈도우 시작 시 실행** 을 켜 두면 끝이에요.
-
-## 5. 직접 빌드하기 (선택)
-
-내 컴퓨터에서 바로 고쳐 보며 실행하고 싶을 때만 필요해요.
-
-1. [Node.js 22](https://nodejs.org) 와 [Rust](https://rustup.rs) 를 설치해요. Windows에서는 Rust 설치 중에 "Visual Studio C++ Build Tools" 설치도 함께 해요.
-2. 이 폴더에서 다음을 실행해요.
+Tauri(Rust) 기반의 Windows 앱이에요. 게임 화면은 `src/index.html` 한 파일에 있어요.
 
 ```
 npm install
 npm run dev      # 개발용으로 실행
-npm run build    # 설치 파일 만들기 → src-tauri/target/release/bundle/nsis/
+npm run build    # 설치 파일 만들기
 ```
 
----
+빌드 환경 준비, Supabase(갤러리) 설정, 릴리스와 자동 빌드 방법은 [개발·배포 안내](docs/DEVELOPMENT.md)에 있어요.
 
-## 폴더 구조
+## 만든 사람과 사용한 것
 
-| 위치 | 내용 |
-|---|---|
-| `src/index.html` | 마을 전체(게임, 그림, 화면). 웹 버전과 같은 코드예요 |
-| `src/platform.js` | 페이지가 쓰는 기능을 Windows 앱과 Supabase에 연결하는 부분 |
-| `src/config.js` | Supabase 주소와 키, 릴리스 주소 |
-| `src/fonts/` | 갈무리 픽셀 글꼴 (SIL OFL 1.1) |
-| `src/vendor/supabase.js` | Supabase 클라이언트 2.119.2 (MIT) |
-| `src-tauri/src/lib.rs` | 휴지통 기록 읽기, 작업 영역, 커서 위치 같은 Windows 기능 |
-| `src-tauri/tauri.conf.json` | 앱 이름, 창, 설치 파일 설정 |
-| `supabase/schema.sql` | 갤러리 데이터베이스와 보안 규칙 |
-| `supabase/patch_notes.sql` | 패치 내역 표와 보안 규칙(읽기만 공개), 지금까지의 내역 |
-| `.github/workflows/build-windows.yml` | 설치 파일을 만드는 자동 빌드 |
-| `.github/workflows/pages.yml` | 웹 버전을 GitHub Pages에 올리는 자동 배포 |
+- 만든 사람: [yunsusu](https://github.com/yunsusu)
+- 글꼴: [갈무리](https://galmuri.quiple.dev) (SIL Open Font License 1.1)
+- [Supabase](https://supabase.com) 클라이언트 (MIT), [Tauri](https://tauri.app), [Electron](https://www.electronjs.org)
 
-## 개인정보와 안전
-
-- 파일 내용은 열지 않아요. 휴지통의 `$I` 기록(원래 이름, 크기, 지운 시각)과 `$R` 항목의 수정 날짜만 읽어요.
-- 앱은 어떤 파일도 지우거나 바꾸지 않아요. 쓰는 파일은 마을 저장 파일 `%USERPROFILE%\.block-village.json` 하나뿐이고, 이 제한은 앱 코드(`fs_write_text`)에 박혀 있어요.
-- 실행하는 프로그램은 `whoami`(휴지통 폴더 찾기)와 `curl.exe`(날씨 받기) 두 개로 제한돼 있어요.
-- 인터넷으로 나가는 것
-  - 날씨 서비스(Open-Meteo): 동네 이름과 좌표
-  - 갤러리(Supabase): 공개를 눌렀을 때만 마을 모습, 시대, 주민 수, 연구한 파일 수와 용량
-  - 파일 이름은 컴퓨터 밖으로 나가지 않아요.
-
-## 알아두실 점
-
-- **실제 Windows에서는 아직 실행해 보지 않았어요.** Rust 코드는 컴파일 검사를 통과했고, 화면 쪽은 가짜 Windows 환경으로 휴지통 감지, 작업표시줄 모드, 트레이, 날씨까지 시험했어요. 첫 빌드나 첫 실행에서 문제가 생기면 Actions의 오류 로그나 화면을 보내 주세요.
-- **코드 서명**: 서명이 없으면 설치할 때 SmartScreen 경고가 떠요. 인증서를 사서 서명하면 사라지는데, 1년에 수십만 원 정도 들어요.
-- **자동 업데이트**: 아직 없어요. 지금은 새 버전을 릴리스에서 다시 받아 설치하면 돼요. 마을 기록은 그대로 남아요. 원하시면 Tauri 업데이터를 붙일 수 있어요.
-- **익명 계정 남용 방지**: 사람이 많아지면 Supabase의 CAPTCHA 설정(Authentication → Attack Protection)을 켜는 걸 권해요.
-- 마인크래프트의 텍스처, 캐릭터, 소리는 쓰지 않았어요. 모든 그림은 이 프로젝트에서 새로 그린 거예요.
+마을의 그림은 모두 이 프로젝트에서 새로 그렸어요. 다른 게임의 텍스처, 캐릭터, 소리는 쓰지 않았어요.
