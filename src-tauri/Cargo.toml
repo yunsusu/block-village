@@ -1,6 +1,6 @@
 [package]
 name = "block-village"
-version = "0.2.94"
+version = "0.2.95"
 description = "Block Village: a desktop village that studies the files you throw away"
 edition = "2021"
 
